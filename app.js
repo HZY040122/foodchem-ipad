@@ -329,8 +329,33 @@ function rate(id, l) {
   if (l === 1) { s.c = 0; s.d = now + 10 * 60e3; s.w = 1; }
   else if (l === 2) { s.c = 0; s.d = sod() + DAY; s.w = 1; }
   else { s.c = (s.c || 0) + 1; s.d = sod() + [2, 4, 7, 15, 30][Math.min(s.c - 1, 4)] * DAY; if (s.c >= 2) s.w = 0; }
-  S.q[id] = s; logDone(); save(); refreshRows(id);
+  S.q[id] = s;
+  /* 同一道题在不同年份重复出过（题型和题干一样）：掌握程度和复习时间一起更新，各年份的副本不会一个「掌握」一个「未练」 */
+  for (const x of dupsOf(id)) { const o = S.q[x] || {}; S.q[x] = Object.assign({ w: 0 }, o, { l: s.l, n: Math.max(o.n || 0, s.n), c: s.c, d: s.d, t: s.t }); if (s.w === 0) S.q[x].w = 0; refreshRows(x); }
+  logDone(); save(); refreshRows(id);
   haptic(l === 3 ? 'confirm' : l === 1 ? 'reject' : 'tap');
+}
+/* 重复出现的题：按「题型 + 去掉空格标点的题干」分组 */
+let DUPS = null;
+function dupsOf(id) {
+  if (!DUPS) {
+    DUPS = new Map(); const g = new Map();
+    BANK.forEach(q => { const k = q.t + '|' + String(q.q).replace(/[\s（）()，。、？?：:；;,.—\-_　]/g, '').replace(/[0-9]+分/g, ''); (g.get(k) || g.set(k, []).get(k)).push(q.id); });
+    g.forEach(ids => { if (ids.length > 1) ids.forEach(i => DUPS.set(i, ids.filter(x => x !== i))); });
+  }
+  return DUPS.get(id) || [];
+}
+/* 旧进度补齐：同一道题只在某一年评过分时，把其他年份的副本补成同样的进度（只补没评过的，不覆盖已有记录） */
+function dupFill() {
+  dupsOf(''); let ch = 0; const done = new Set();
+  DUPS.forEach((others, id) => {
+    if (done.has(id)) return; const all = [id, ...others]; all.forEach(x => done.add(x));
+    const rated = all.filter(x => S.q[x] && S.q[x].l); if (!rated.length || rated.length === all.length) return;
+    const src = S.q[rated.reduce((a, b) => ((S.q[b].t || 0) > (S.q[a].t || 0) ? b : a))];
+    all.forEach(x => { if (!(S.q[x] && S.q[x].l)) { S.q[x] = Object.assign({}, S.q[x] || {}, { l: src.l, n: src.n || 1, c: src.c || 0, d: src.d, t: src.t, w: (S.q[x] && S.q[x].w) || 0 }); ch++; } });
+  });
+  if (ch) save();
+  return ch;
 }
 /* 打分后，页面上同一道题的列表行（色条、掌握状态）马上跟着更新，不用重新进页面 */
 function refreshRows(id) {
@@ -660,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.3', d: '2026-11-29', t: '复习站 2.13.3：重复出现的题进度统一', items: [
+    '同一道题在不同年份重复出过时（比如「食品色素」2012、2021、2022、2026 都考过），在任何地方评分都会一起更新所有年份的副本。之前只有名解闪卡会一起记，在专项练习、每日自测里评分只记那一年，导致闪卡显示「都掌握了」，专项练习里却还有几道显示「未练」',
+    '已有的进度会自动补齐：某道题只在其中一年评过分的，其他年份没评过的副本补成同样的进度（已有的评分不会被覆盖）'] },
   { v: '2.13.2', d: '2026-11-28', t: '复习站 2.13.2：判断题新样式，2004 年选择题可以点选判分', items: [
     '判断题的「对」「错」改成两个并排的大按钮，带圆形的勾和叉图标；选完后答对变绿、答错变红，正确的那个也会标出来。每日自测、专项练习、模拟卷都是这个样式',
     '2004 年用（1）（2）编号的选择题，点选后会自动判分了（之前只认字母选项）',
@@ -1152,6 +1180,7 @@ function go(page) { if (location.hash.slice(1) === page) render(); else goHash(p
 document.addEventListener('click', e => { const a = e.target.closest('[data-jump]'); if (!a) return; pSettings.jump = a.dataset.jump;
   if (location.hash === '#settings') { e.preventDefault(); const t = document.getElementById(pSettings.jump); pSettings.jump = null; if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 function render() {
+  if (!render.dupDone) { render.dupDone = true; try { dupFill(); } catch (e) { } }
   const SROUTE = ['settings', 'labs', 'handbook', 'weekly'], sh = location.hash.slice(1);
   if (SROUTE.includes(sh)) {   /* 设置是浮窗：打开窗口（或直接打开其中的二级页面），背后留在原来的页面 */
     const back = render.last && !SROUTE.includes(render.last) ? render.last : 'today';
