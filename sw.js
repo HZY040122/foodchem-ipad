@@ -1,25 +1,49 @@
-/* 食品化学复习站 · iPad 离线缓存
-   第一次联网打开时，把下面列出的文件全部存到 iPad 上；之后无论有没有网络，都直接从 iPad 上读取。
-   以后更新：替换文件后，iPad 下次联网打开时会自动下载新版本（再打开一次即生效）。 */
-const VERSION = 'fc-0ce23ef791';
-const FILES = ["./", "index.html", "app.js", "diagrams.js", "data/bank.js", "data/meta.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
+/* 食品化学复习站 · 主屏幕 App 离线缓存
+   每个文件按内容的指纹存一份：更新时只下载内容变了的文件（通常只有 app.js 和 index.html），
+   没变的题库数据直接沿用，手机网络慢也能很快更新完。
+   下载时跳过浏览器自己的网页缓存（cache: 'reload'），保证拿到的是服务器上的最新文件；每个文件失败会重试 3 次。 */
+const VERSION = 'fc-be3d43c336';
+const HASHES = {"index.html": "9dc1130d2f", "app.js": "55e5e7e730", "diagrams.js": "c8ce29f589", "data/bank.js": "541d69027d", "data/meta.js": "50f176116e", "manifest.webmanifest": "3302339b3d", "icons/apple-touch-icon.png": "c428b3776e", "icons/icon-192.png": "d764a3465f", "icons/icon-512.png": "539f526fc7"};
+const STORE = 'fc-files';
+const SCOPE = new URL(self.registration.scope);
+const keyOf = f => new URL(f + '?h=' + HASHES[f], SCOPE).href;
+
+async function grab(f) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(new Request(new URL(f, SCOPE).href, { cache: 'reload' })); if (r.ok) return r; last = new Error(f + ' ' + r.status); }
+    catch (e) { last = e; }
+    await new Promise(s => setTimeout(s, 800 * (i + 1)));
+  }
+  throw last;
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(STORE);
+    await Promise.all(Object.keys(HASHES).map(async f => { const k = keyOf(f); if (await c.match(k)) return; await c.put(k, await grab(f)); }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== STORE) await caches.delete(k);   /* 旧版本的整包缓存 */
+    const c = await caches.open(STORE), keep = new Set(Object.keys(HASHES).map(keyOf));
+    for (const r of await c.keys()) if (!keep.has(r.url)) await c.delete(r);        /* 内容已经换掉的旧文件 */
+    await self.clients.claim();
+  })());
 });
+
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => {
-      if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('index.html');
-      return fetch(req);
-    }).catch(() => caches.match('index.html'))
-  );
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin !== SCOPE.origin || !u.pathname.startsWith(SCOPE.pathname)) return;
+  let f = decodeURIComponent(u.pathname.slice(SCOPE.pathname.length));
+  if (f === '' || req.mode === 'navigate') f = 'index.html';
+  if (!HASHES[f]) return;   /* version.json、splash 等不在清单里的文件直接走网络 */
+  e.respondWith(caches.open(STORE).then(c => c.match(keyOf(f))).then(hit => hit || fetch(req)).catch(() => fetch(req)));
 });

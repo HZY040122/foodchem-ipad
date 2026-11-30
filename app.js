@@ -685,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.5', d: '2026-11-30', t: '复习站 2.13.5：iPhone、iPad 更新更可靠', items: [
+    '修好了 iPhone 上点「立即更新」转一会儿就自动刷新、结果还是旧版本的问题：之前固定 15 秒就刷新，网络慢时新版本还没下完。现在等新版本真的下载好才刷新，下载失败会提示「再试一次」，不会白白刷新',
+    '更新时只下载内容变了的文件（通常只有一两个），题库数据没变就不再重复下载；下载时绕过手机自己的网页缓存，每个文件失败会自动重试 3 次'] },
   { v: '2.13.4', d: '2026-11-30', t: '复习站 2.13.4：液态玻璃质感细化，底栏放大镜不再抽搐', items: [
     '液态玻璃风格的卡片、底栏、顶栏按钮和题目行加了一圈细的边缘高光（左上角和右下角最亮），左上方多了一块柔和的弧形反光，看起来更像有厚度的玻璃；深色模式下亮边更收敛',
     '修好了底栏按住拖动时，放大镜里的图标一抽一抽的问题：镜框和里面放大的内容现在每一帧一起移动，不会再错开'] },
@@ -1047,13 +1050,20 @@ function pwaOffer(st) {
   const v = UPD.info || {};
   updDlg({ kick: UPD.ready ? '新版本已下载好' : '发现新版本', title: v.v ? `复习站 v${v.v}${v.t ? '：' + v.t.replace(/^复习站\s*[\d.]+[：:]\s*/, '') : ''}` : '复习站有新版本', notes: v.items || [], text: `当前 v${APP_VERSION} · 更新只要几秒，学习进度不会丢失`, status: st, spin: !!st, actions: st ? [] : [['later', '稍后'], [UPD.ready ? 'reload' : 'pwa', UPD.ready ? '立即刷新' : '立即更新', 'pri']] });
 }
+/* 点「立即更新」：等新版本真的下载并启用后才刷新。之前固定 15 秒就刷新，手机网络慢时新版本还没下完，刷新后还是旧版本 */
 async function pwaApply() {
   if (UPD.ready) return location.reload();
   UPD.busy = true; pwaOffer('正在下载新版本……');
   let done = false; const go = () => { if (!done) { done = true; location.reload(); } };
+  const fail = msg => { if (done) return; done = true; UPD.busy = false; updDlg({ kick: '这次没更新成功', title: '新版本还没下载完', text: msg, actions: [['later', '稍后'], ['pwa', '再试一次', 'pri']] }); };
   navigator.serviceWorker.addEventListener('controllerchange', go);
-  try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update(); if (UPD.ready) go(); } catch (e) { }
-  setTimeout(go, 15000);
+  const watch = w => { if (!w) return; const on = () => { if (w.state === 'installed') w.postMessage('skipWaiting'); if (w.state === 'activated') go(); if (w.state === 'redundant') fail('下载中途出错了。检查一下网络，再点「再试一次」；如果一直不行，告诉我。'); }; w.addEventListener('statechange', on); on(); };
+  try {
+    const g = await navigator.serviceWorker.getRegistration();
+    if (g) { g.addEventListener('updatefound', () => watch(g.installing)); watch(g.installing || g.waiting); await g.update(); watch(g.installing || g.waiting); }
+    if (UPD.ready) go();
+  } catch (e) { }
+  setTimeout(() => fail('网络有点慢，新版本还在后台继续下载，下次打开复习站时会自动用上新版本。'), 90000);
 }
 if (UPD.pwa) {
   const had = !!navigator.serviceWorker.controller;
