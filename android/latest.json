@@ -1,6 +1,6 @@
 {
-  "versionCode": 64,
-  "versionName": "2.13.4",
-  "apk": "FoodChemReview-v2.13.4.apk",
-  "notes": "液态玻璃质感细化；底栏放大镜不再抽搐；直接覆盖安装，学习进度会保留"
+  "versionCode": 65,
+  "versionName": "2.13.5",
+  "apk": "FoodChemReview-v2.13.5.apk",
+  "notes": "更新流程更可靠；直接覆盖安装，学习进度会保留"
 }
