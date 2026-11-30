@@ -685,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.4', d: '2026-11-30', t: '复习站 2.13.4：液态玻璃质感细化，底栏放大镜不再抽搐', items: [
+    '液态玻璃风格的卡片、底栏、顶栏按钮和题目行加了一圈细的边缘高光（左上角和右下角最亮），左上方多了一块柔和的弧形反光，看起来更像有厚度的玻璃；深色模式下亮边更收敛',
+    '修好了底栏按住拖动时，放大镜里的图标一抽一抽的问题：镜框和里面放大的内容现在每一帧一起移动，不会再错开'] },
   { v: '2.13.3', d: '2026-11-29', t: '复习站 2.13.3：重复出现的题进度统一', items: [
     '同一道题在不同年份重复出过时（比如「食品色素」2012、2021、2022、2026 都考过），在任何地方评分都会一起更新所有年份的副本。之前只有名解闪卡会一起记，在专项练习、每日自测里评分只记那一年，导致闪卡显示「都掌握了」，专项练习里却还有几道显示「未练」',
     '已有的进度会自动补齐：某道题只在其中一年评过分的，其他年份没评过的副本补成同样的进度（已有的评分不会被覆盖）'] },
@@ -2968,12 +2971,24 @@ document.addEventListener('touchstart', e => {
   let st = null, swallow = 0;
   const items = bn => [...bn.querySelectorAll(':scope > a, :scope > button')];
   const nearest = (bn, x) => { let best = null, bd = 1e9; for (const it of items(bn)) { const r = it.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d < bd) { bd = d; best = it; } } return best; };
+  /* 放大镜的位置每一帧由同一个缓动值同时写给镜框和里面放大的内容。
+     之前镜框用 CSS 过渡慢慢跟、里面的内容却立刻跳到新位置，两者对不上，拖动时放大的内容就会一抽一抽 */
   function place(x, S0 = st) {
+    const { br, w } = S0;
+    const cx = Math.max(br.left + w / 2 - 6, Math.min(br.right - w / 2 + 6, x));
+    S0.tl = cx - w / 2 - br.left;
+    if (S0.cl == null) S0.cl = S0.tl;
+    S0.lens.style.scale = S0.sc;
+    if (!S0.raf) S0.raf = requestAnimationFrame(() => tick(S0));
+  }
+  function tick(S0) {
+    S0.raf = 0;
+    const d = S0.tl - S0.cl; S0.cl = Math.abs(d) < .3 ? S0.tl : S0.cl + d * .32;
     const { lens, inner, br, w, h } = S0;
-    const cx = Math.max(br.left + w / 2 - 6, Math.min(br.right - w / 2 + 6, x)), left = cx - w / 2 - br.left;
-    lens.style.transform = `translate3d(${left}px, 0, 0) scale(${S0.sc})`;
-    inner.style.transform = `translate3d(${-left}px, ${(h - br.height) / 2}px, 0)`;
+    lens.style.transform = `translate3d(${S0.cl.toFixed(2)}px, 0, 0)`;
+    inner.style.transform = `translate3d(${(-S0.cl).toFixed(2)}px, ${(h - br.height) / 2}px, 0)`;
     inner.style.transformOrigin = `${w / 2}px ${h / 2}px`;
+    if (S0.cl !== S0.tl && lens.isConnected) S0.raf = requestAnimationFrame(() => tick(S0));
   }
   document.addEventListener('pointerdown', e => {
     const bn = e.target.closest('#bnav'); if (!bn || document.documentElement.getAttribute('data-skin') !== 'glass' || innerWidth > 860 || (e.pointerType === 'mouse' && e.button)) return;
