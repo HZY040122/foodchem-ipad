@@ -1852,7 +1852,7 @@ html[data-theme="dark"][data-skin="glass"] :is(.card, .kitem, .hero, .li, .step,
 @media (prefers-color-scheme: dark) { html:not([data-theme="light"])[data-skin="glass"] :is(.card, .kitem, .hero, .li, .step, .tn-ic, .bnav)::after { opacity: .35; } }
 @media (prefers-reduced-transparency: reduce) { html[data-skin="glass"] :is(.card, .kitem, .hero, .modal .card, .sheet, .bnav) { background: rgb(var(--pane)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 /* 2.13.7 模拟卷顶部计时条：不要被浮动搜索框盖住；玻璃主题下做成磨砂卡片，下面的字不再透出来 */
-@media (min-width: 861px) { html.gs .sticky { top: 64px; } html.gs.ios-app .sticky { top: 90px; } html.gs[data-skin="book"] .sticky { top: 76px; } html.gs[data-skin="md3"] .sticky { top: 70px; } }
+@media (min-width: 861px) { html.gs:not(.appshell):not([data-skin="book"]) .sticky { top: 64px; } html.gs:not(.appshell)[data-skin="md3"] .sticky { top: 70px; } }
 [data-skin="glass"] .sticky { background: rgba(var(--pane), .94); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(255,255,255,.55); border-radius: 18px; padding: 8px 10px 8px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.08); margin: 0 0 12px; }
 @media (prefers-color-scheme: dark) { [data-skin="glass"] .sticky { border-color: rgba(255,255,255,.12); } }
 [data-theme="dark"][data-skin="glass"] .sticky { border-color: rgba(255,255,255,.12); }
