@@ -1,6 +1,6 @@
 {
-  "versionCode": 65,
-  "versionName": "2.13.5",
-  "apk": "FoodChemReview-v2.13.5.apk",
-  "notes": "更新流程更可靠；直接覆盖安装，学习进度会保留"
+  "versionCode": 66,
+  "versionName": "2.13.6",
+  "apk": "FoodChemReview-v2.13.6.apk",
+  "notes": "油脂精炼流程图修正；直接覆盖安装，学习进度会保留"
 }
