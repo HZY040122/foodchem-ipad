@@ -1,6 +1,6 @@
 {
-  "versionCode": 67,
-  "versionName": "2.13.7",
-  "apk": "FoodChemReview-v2.13.7.apk",
-  "notes": "模拟卷顶部计时条显示修正；直接覆盖安装，学习进度会保留"
+  "versionCode": 68,
+  "versionName": "2.13.8",
+  "apk": "FoodChemReview-v2.13.8.apk",
+  "notes": "修正 App 里模拟卷计时条的位置；直接覆盖安装，学习进度会保留"
 }
