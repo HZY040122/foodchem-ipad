@@ -1,6 +1,6 @@
 {
-  "versionCode": 71,
-  "versionName": "2.13.11",
-  "apk": "FoodChemReview-v2.13.11.apk",
-  "notes": "开关换成 iPadOS 26 样式，按住有液态玻璃效果；直接覆盖安装，学习进度会保留"
+  "versionCode": 72,
+  "versionName": "2.13.12",
+  "apk": "FoodChemReview-v2.13.12.apk",
+  "notes": "修正开关滑块位置和拖动开关的问题；直接覆盖安装，学习进度会保留"
 }
