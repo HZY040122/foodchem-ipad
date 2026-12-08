@@ -1,6 +1,6 @@
 {
-  "versionCode": 69,
-  "versionName": "2.13.9",
-  "apk": "FoodChemReview-v2.13.9.apk",
-  "notes": "离线缓存与营养与安全复习站分开；直接覆盖安装，学习进度会保留"
+  "versionCode": 70,
+  "versionName": "2.13.10",
+  "apk": "FoodChemReview-v2.13.10.apk",
+  "notes": "修正 7 道题答案开头混入的题目文字；直接覆盖安装，学习进度会保留"
 }
