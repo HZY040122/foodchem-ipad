@@ -685,6 +685,10 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.11', d: '2026-12-08', t: '复习站 2.13.11：开关换成 iPadOS 26 样式，按住有液态玻璃效果', items: [
+    '设置等页面里的开关改成 iPadOS 26 的样子：更宽的胶囊形开关，白色滑块也是胶囊形，打开时为绿色',
+    '按住开关时，白色滑块会放大变成一块透明的液态玻璃，透出下面的颜色；按住可以左右拖动，松手时滑块在哪边就是开还是关',
+    '点整行切换时也会有同样的玻璃动画；Material 主题保留原来的 Material 开关，iPhone 上仍然用系统原生开关'] },
   { v: '2.13.10', d: '2026-12-08', t: '复习站 2.13.10：修正 7 道题答案开头多出的题目文字', items: [
     '有些参考答案开头混进了一截题目原文（比如「类型)，并举例说明。」「缺点以及改进方法）：」「(阐述影响叶绿素颜色劣变的因素和防止措施。)」），已经删掉，答案直接从要点开始',
     '涉及：2017 论述 1、2022 简答 1、2009 简答 4（冷冻保藏利弊），以及 2022 论述 2、2020 简答 2、2009 简答 5、2007 简答 5（叶绿素色变）',
@@ -3270,4 +3274,59 @@ document.addEventListener('touchstart', e => {
 await Promise.race([syncReady, new Promise(r => setTimeout(r, 4000))]);
 render();
 syncReady.finally(() => setTimeout(showUpdate, 400));   // 同步完再判断要不要弹更新说明（看过的版本记在账号里）
+})();
+
+/* iPadOS 26 液态玻璃开关：按住时滑块变成玻璃，可以左右拖动；松手后按位置决定开或关。
+   点击仍然走原来的 click 事件，所以各个开关原来的逻辑都不用改。 */
+(function () {
+  if (typeof document === 'undefined') return;
+  const TRAVEL = 22, HOLD = 260;
+  let cur = null;
+  const live = () => document.documentElement.getAttribute('data-skin') !== 'md3';
+  const settle = (b, delay) => setTimeout(() => { b.classList.remove('lg-press'); }, delay);
+  document.addEventListener('pointerdown', e => {
+    if (e.button > 0 || !live()) return;
+    const b = e.target.closest && e.target.closest('button.switch'); if (!b || b.disabled) return;
+    const on = b.getAttribute('aria-checked') === 'true';
+    cur = { b, x0: e.clientX, on, p: on ? 1 : 0, moved: false, t: Date.now(), id: e.pointerId };
+    clearTimeout(b._lgT); b.classList.add('lg-press');
+    try { b.setPointerCapture(e.pointerId); } catch (_) { }
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!cur || e.pointerId !== cur.id) return;
+    const dx = e.clientX - cur.x0;
+    if (!cur.moved && Math.abs(dx) < 4) return;
+    cur.moved = true; cur.p = Math.max(0, Math.min(1, (cur.on ? 1 : 0) + dx / TRAVEL));
+    cur.b.classList.add('lg-drag'); cur.b.style.setProperty('--p', cur.p.toFixed(3));
+  }, true);
+  const end = e => {
+    if (!cur || e.pointerId !== cur.id) return;
+    const { b, moved, p, on, t } = cur; cur = null;
+    b.classList.remove('lg-drag'); b.style.removeProperty('--p');
+    if (moved) b._lgSkip = (p > .5) === on; /* 拖完回到原来那边：吞掉随后的点击 */
+    if (e.type === 'pointercancel') b._lgSkip = false;
+    b._lgT = settle(b, Math.max(140, HOLD - (Date.now() - t)));
+  };
+  document.addEventListener('pointerup', end, true);
+  document.addEventListener('pointercancel', end, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button.switch'); if (!b || !b._lgSkip) return;
+    b._lgSkip = false; e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  /* 页面重绘时开关会被换成新的元素：让新开关从旧位置滑过去，保留玻璃动画 */
+  let last = null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && (e.target.closest('button.switch') || (e.target.closest('.ios-tog') || {}).querySelector?.('button.switch'));
+    last = b && live() ? { label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked') === 'true', t: Date.now(), el: b } : null;
+    if (last && e.target.closest('.ios-tog') && !e.target.closest('button.switch')) { clearTimeout(b._lgT); b.classList.add('lg-press'); b._lgT = settle(b, HOLD); }
+  }, true);
+  new MutationObserver(() => {
+    if (!last || Date.now() - last.t > 400 || document.contains(last.el)) return;
+    const n = [...document.querySelectorAll('button.switch')].find(x => x.getAttribute('aria-label') === last.label);
+    if (!n || n._lgDone) return;
+    const now = n.getAttribute('aria-checked') === 'true', was = last.on; last = null; n._lgDone = true;
+    if (now === was) return;
+    n.classList.add('lg-press'); n.style.setProperty('--p', was ? 1 : 0); n.style.transition = 'none';
+    requestAnimationFrame(() => requestAnimationFrame(() => { n.style.removeProperty('--p'); n.style.removeProperty('transition'); n._lgT = settle(n, HOLD); }));
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();
