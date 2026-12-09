@@ -1857,7 +1857,7 @@ html[data-theme="dark"][data-skin="glass"] :is(.card, .kitem, .hero, .li, .step,
 @media (prefers-color-scheme: dark) { [data-skin="glass"] .sticky { border-color: rgba(255,255,255,.12); } }
 [data-theme="dark"][data-skin="glass"] .sticky { border-color: rgba(255,255,255,.12); }
 .sticky .row { flex-wrap: wrap; row-gap: 6px; }
-/* iPadOS 26 开关 + 按住时的液态玻璃滑块（Material 主题保持 Material 开关） */
+/* iPadOS 26 开关（Material 主题保持 Material 开关）：胶囊形，打开为绿色，可以按住左右拖 */
 :root:not([data-skin="md3"]) { --lg-off: rgba(120,120,128,.16); --lg-on: #34c759; --lg-knob: #fff; }
 :root:not([data-skin="md3"])[data-theme="dark"] { --lg-off: rgba(120,120,128,.36); --lg-on: #30d158; }
 @media (prefers-color-scheme: dark) { :root:not([data-skin="md3"]):not([data-theme="light"]) { --lg-off: rgba(120,120,128,.36); --lg-on: #30d158; } }
@@ -1866,21 +1866,17 @@ html[data-theme="dark"][data-skin="glass"] :is(.card, .kitem, .hero, .li, .step,
 :root:not([data-skin="md3"]) .switch[role="switch"]:disabled { opacity: .45; cursor: default; }
 :root:not([data-skin="md3"]) .switch[role="switch"] i { top: 2px; left: 2px; width: 38px; height: 24px; border-radius: 12px; background: var(--lg-knob);
   box-shadow: 0 2px 6px rgba(0,0,0,.13), 0 0 0 .5px rgba(0,0,0,.05);
-  transform: translateX(calc(var(--p) * 22px));
-  transition: transform .42s cubic-bezier(.32,1.36,.52,1), left .3s cubic-bezier(.32,1.3,.5,1), top .3s cubic-bezier(.32,1.3,.5,1), width .3s cubic-bezier(.32,1.3,.5,1), height .3s cubic-bezier(.32,1.3,.5,1), border-radius .3s, background-color .22s ease, box-shadow .22s ease; }
-:root:not([data-skin="md3"]) .switch[role="switch"] i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .22s ease;
-  background: radial-gradient(120% 70% at 30% 8%, rgba(255,255,255,.55), rgba(255,255,255,0) 55%), radial-gradient(90% 60% at 70% 100%, rgba(255,255,255,.4), rgba(255,255,255,0) 60%); }
-:root:not([data-skin="md3"]) .switch[role="switch"] i::after { content: none; }
-/* 按住 / 拖动：白色滑块变成一块放大的透明玻璃，透出下面的颜色 */
-:root:not([data-skin="md3"]) .switch[role="switch"].lg-press i { left: -7px; top: -5px; width: 56px; height: 38px; border-radius: 19px;
-  background: rgba(255,255,255,.07);
-  -webkit-backdrop-filter: blur(.8px) saturate(1.15) brightness(1.04) contrast(.96); backdrop-filter: blur(.8px) saturate(1.15) brightness(1.04) contrast(.96);
-  box-shadow: inset 0 0 0 .75px rgba(255,255,255,.8), inset 0 1.5px 1px -.5px rgba(255,255,255,.95), inset 0 -2px 3px -1px rgba(255,255,255,.6),
-    inset 3px 0 6px -3px rgba(0,0,0,.12), inset -3px 0 6px -3px rgba(0,0,0,.12), 0 0 0 .6px rgba(0,0,0,.2), 0 4px 14px rgba(0,0,0,.14); }
-:root:not([data-skin="md3"]) .switch[role="switch"].lg-press i::before { opacity: 1; }
+  transform: translateX(calc(var(--p) * 22px)); transition: transform .36s cubic-bezier(.3,1.25,.55,1); }
+:root:not([data-skin="md3"]) .switch[role="switch"] i::before, :root:not([data-skin="md3"]) .switch[role="switch"] i::after { content: none; }
 :root:not([data-skin="md3"]) .switch[role="switch"].lg-drag { transition: none; background: color-mix(in srgb, var(--lg-on) calc(var(--p) * 100%), var(--lg-off)); }
-:root:not([data-skin="md3"]) .switch[role="switch"].lg-drag i { transition: left .3s cubic-bezier(.32,1.3,.5,1), top .3s cubic-bezier(.32,1.3,.5,1), width .3s cubic-bezier(.32,1.3,.5,1), height .3s cubic-bezier(.32,1.3,.5,1), border-radius .3s, background-color .22s, box-shadow .22s; }
+:root:not([data-skin="md3"]) .switch[role="switch"].lg-drag i { transition: none; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-skin="md3"]) .switch[role="switch"] i { transition-duration: .01s; } }
+/* 带开关的设置行按下时不整行变灰（和 iPadOS 一样，只有开关本身动） */
+.ios-tog { -webkit-tap-highlight-color: transparent; }
+.ios-tog:active, .ios-tog:hover { background: none !important; }
+/* 玻璃主题：设置窗口本身已经是磨砂玻璃，里面的卡片和按钮不再各自叠一层模糊。
+   否则翻页动画进行时它们透出的背景不同，进页面的一瞬间会闪一下 */
+[data-skin="glass"] .set-win .set-pg .card, [data-skin="glass"] .set-win .set-pg .btn, [data-skin="glass"] .set-win .set-pg .opt, [data-skin="glass"] .set-win .set-pg .chip { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 </style>
 </head>
 <body>

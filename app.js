@@ -685,6 +685,10 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.13', d: '2026-12-09', t: '复习站 2.13.13：设置里不再闪烁，开关去掉放大玻璃效果', items: [
+    '去掉了按住开关时放大的玻璃效果，开关保留 iPadOS 26 的样子，仍然可以按住左右拖',
+    '点开关时整条设置栏会闪一下：原来每点一次开关都会把整个设置窗口重画一遍，现在眼前这一页没变的地方原样保留，只有滑块平滑地滑过去；带开关的那一行按下时也不再整行变灰',
+    '玻璃主题下点进设置的二级页面时，里面的卡片和按钮会闪一下（翻页动画进行时它们透出的背景和平时不同）。设置窗口本身已经是磨砂玻璃，里面的卡片不再各自叠一层模糊，看起来和原来一样但不会再闪'] },
   { v: '2.13.12', d: '2026-12-08', t: '复习站 2.13.12：开关位置和 iPad 上拖动开关的修正', items: [
     '打开状态下白色滑块右边露出的绿色太多：之前被旧样式挡住，滑块停在离右边缘 4 点的地方，现在和左边一样只留 2 点',
     '修好了 iPad 上拖动开关的问题：打开时按住拖不动；关闭时往右拖过去，松手后仍然是关闭。现在两个方向都能拖，松手时滑块在哪边就是开还是关'] },
@@ -1214,6 +1218,8 @@ function go(page) { if (location.hash.slice(1) === page) render(); else goHash(p
 document.addEventListener('click', e => { const a = e.target.closest('[data-jump]'); if (!a) return; pSettings.jump = a.dataset.jump;
   if (location.hash === '#settings') { e.preventDefault(); const t = document.getElementById(pSettings.jump); pSettings.jump = null; if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 function render() {
+  /* 在设置里点开关时，先让滑块滑完再重绘后面的页面：重绘要一百多毫秒，会让滑块停住一下才动 */
+  if (render.swClick && !render.later) { clearTimeout(render.lt); render.lt = setTimeout(() => { render.later = true; try { render(); } finally { render.later = false; } }, 380); return; }
   if (!render.dupDone) { render.dupDone = true; try { dupFill(); } catch (e) { } }
   const SROUTE = ['settings', 'labs', 'handbook', 'weekly'], sh = location.hash.slice(1);
   if (SROUTE.includes(sh)) {   /* 设置是浮窗：打开窗口（或直接打开其中的二级页面），背后留在原来的页面 */
@@ -2668,8 +2674,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && SET.open &
 const fmtExam = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? `${+m[2]} 月 ${+m[3]} 日` : ''; };
 /* 把原来设置页的内容拆成分组放进二级页面；首页是分组列表，外观直接放在首页 */
 function setFill() {
-  const body = document.getElementById('setBody'); if (!body) return;
-  const keep = body.scrollTop, st = S.settings;
+  const real = document.getElementById('setBody'); if (!real) return;
+  const keep = real.scrollTop, st = S.settings;
+  /* 先在一个看不见的容器里重建（放在原来的前面，按 id 绑定的事件才会绑到新元素上），最后只换掉内容有变化的分页 */
+  const body = document.createElement('div'); body.hidden = true; real.before(body);
   pSettings(body);
   const groups = {}; let cur = null;
   for (const n of [...body.children]) {
@@ -2727,8 +2735,24 @@ function setFill() {
   const ro = $('[data-rout]', body); if (ro) ro.onclick = () => { if (!ro.dataset.c) { ro.dataset.c = 1; $('.ios-n', ro).textContent = '再点一次确认退出'; return; } cloudSync({ quiet: true }).finally(() => { cloudSignOut(); render(); meFill(); toast('已退出登录，这台设备上的进度还保留着'); }); };
   if (SET.sec !== 'root' && !SET.has.has(SET.sec)) SET.sec = 'root';
   setView();
-  body.scrollTop = keep;
   nativeSwitches(body);
+  setMerge(real, body, keep);
+}
+/* 标记「这次重绘来自设置里的开关」，render() 会等滑块滑完再做 */
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.set-win') && e.target.closest('button.switch, .ios-tog')) { render.swClick = true; setTimeout(() => { render.swClick = false; }, 0); } }, true);
+/* 设置里改一个开关也会把整个设置窗口重画一遍：内容没变的分页一直沿用原来的元素（不拿下来再放回去），
+   这样开关那一行、演示动画和卡片都不会闪一下，滑块也能平滑地滑过去 */
+function setMerge(real, tmp, keep) {
+  const norm = n => { const c = n.cloneNode(true); c.removeAttribute('hidden'); c.classList.remove('push', 'pop');
+    c.querySelectorAll('.lg-drag').forEach(x => x.classList.remove('lg-drag')); c.querySelectorAll('[style]').forEach(x => { x.style.removeProperty('--p'); if (!x.getAttribute('style')) x.removeAttribute('style'); });
+    return c.outerHTML; };
+  const nw = [...tmp.children], old = [...real.children];
+  /* 只沿用眼前这一页；其它分页都换成新的。进度数据整个换过（导入、重置、同步）时全部换新，免得旧元素上的事件还写到旧数据里 */
+  const fresh = setMerge.s !== S || setMerge.st !== S.settings; setMerge.s = S; setMerge.st = S.settings;
+  const sameShape = !fresh && nw.length === old.length && nw.every((n, i) => old[i].dataset && n.dataset.p === old[i].dataset.p);
+  if (sameShape) nw.forEach((n, i) => { if (!(n.dataset.p === SET.sec && norm(old[i]) === norm(n))) old[i].replaceWith(n); });
+  else real.replaceChildren(...nw);
+  tmp.remove(); setView(); real.scrollTop = keep;
 }
 function setView(anim) {
   const win = document.querySelector('.set-win'); if (!win) return;
@@ -3083,12 +3107,13 @@ function syncBadge() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(badgeT); if (BADGE_OK && S.settings.badge && badgePerm()) try { const n = BANK.filter(q => isDue(q.id)).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) { } } });
 async function toggleBadge() {
   if (!BADGE_OK) return;
-  if (S.settings.badge) { S.settings.badge = false; save(); syncBadge(); return render(); }
+  const sw = v => $$('[data-badge] .switch').forEach(x => x.setAttribute('aria-checked', v));   /* 先在原地切换开关，重绘时这一页就不用整页换掉 */
+  if (S.settings.badge) { S.settings.badge = false; save(); sw(false); syncBadge(); return render(); }
   if ('Notification' in window && Notification.permission !== 'granted') {
     let p = 'denied'; try { p = await Notification.requestPermission(); } catch (e) { }
     if (p !== 'granted') { toast('没有获得通知权限：可以到 iPhone「设置 → 通知 → 食品化学」里打开'); return render(); }
   }
-  S.settings.badge = true; save(); syncBadge(); render();
+  S.settings.badge = true; save(); sw(true); syncBadge(); render();
 }
 function notifyHTML() {
   const on = !!S.settings.badge && badgePerm();
@@ -3279,20 +3304,18 @@ render();
 syncReady.finally(() => setTimeout(showUpdate, 400));   // 同步完再判断要不要弹更新说明（看过的版本记在账号里）
 })();
 
-/* iPadOS 26 液态玻璃开关：按住时滑块变成玻璃，可以左右拖动；松手后按位置决定开或关。
-   点击仍然走原来的 click 事件，所以各个开关原来的逻辑都不用改。 */
+/* iPadOS 26 开关：按住可以左右拖动，松手时滑块在哪边就是开还是关。
+   点一下仍然走原来的 click 事件，所以各个开关原来的逻辑都不用改。 */
 (function () {
   if (typeof document === 'undefined') return;
-  const TRAVEL = 22, HOLD = 260;
+  const TRAVEL = 22;
   let cur = null;
   const live = () => document.documentElement.getAttribute('data-skin') !== 'md3';
-  const settle = (b, delay) => setTimeout(() => { b.classList.remove('lg-press'); }, delay);
   document.addEventListener('pointerdown', e => {
     if (e.button > 0 || !live()) return;
     const b = e.target.closest && e.target.closest('button.switch'); if (!b || b.disabled) return;
-    const on = b.getAttribute('aria-checked') === 'true';
-    cur = { b, x0: e.clientX, on, p: on ? 1 : 0, moved: false, t: Date.now(), id: e.pointerId };
-    clearTimeout(b._lgT); b.classList.add('lg-press');
+    cur = { b, x0: e.clientX, on: b.getAttribute('aria-checked') === 'true', p: 0, moved: false, id: e.pointerId };
+    cur.p = cur.on ? 1 : 0;
     try { b.setPointerCapture(e.pointerId); } catch (_) { }
   }, true);
   document.addEventListener('pointermove', e => {
@@ -3302,17 +3325,17 @@ syncReady.finally(() => setTimeout(showUpdate, 400));   // 同步完再判断要
     cur.moved = true; cur.p = Math.max(0, Math.min(1, (cur.on ? 1 : 0) + dx / TRAVEL));
     cur.b.classList.add('lg-drag'); cur.b.style.setProperty('--p', cur.p.toFixed(3));
   }, true);
+  /* 开始左右拖以后，不让 iPad 把这次手势当成上下滚动 */
   document.addEventListener('touchmove', e => { if (cur && cur.moved) e.preventDefault(); }, { passive: false, capture: true });
   const end = e => {
     if (!cur || e.pointerId !== cur.id) return;
-    const { b, moved, p, on, t } = cur; cur = null;
+    const { b, moved, p, on } = cur; cur = null;
     b.classList.remove('lg-drag'); b.style.removeProperty('--p');
     /* 拖动过：自己决定开关。iPad 上手指移动后系统不会再发 click，电脑上会发，所以随后的原生 click 一律吞掉 */
     if (moved && e.type !== 'pointercancel') {
       b._lgSkip = Date.now() + 700;
-      if ((p > .5) !== on) { b._lgP = p; b._lgSelf = true; try { b.click(); } finally { b._lgSelf = false; b._lgP = null; } }
+      if ((p > .5) !== on) { b._lgSelf = true; try { b.click(); } finally { b._lgSelf = false; } }
     }
-    b._lgT = settle(b, Math.max(140, HOLD - (Date.now() - t)));
   };
   document.addEventListener('pointerup', end, true);
   document.addEventListener('pointercancel', end, true);
@@ -3320,20 +3343,5 @@ syncReady.finally(() => setTimeout(showUpdate, 400));   // 同步完再判断要
     const b = e.target.closest && e.target.closest('button.switch'); if (!b || b._lgSelf || !(b._lgSkip > Date.now())) return;
     b._lgSkip = 0; e.preventDefault(); e.stopImmediatePropagation();
   }, true);
-  /* 页面重绘时开关会被换成新的元素：让新开关从旧位置滑过去，保留玻璃动画 */
-  let last = null;
-  document.addEventListener('click', e => {
-    const b = e.target.closest && (e.target.closest('button.switch') || (e.target.closest('.ios-tog') || {}).querySelector?.('button.switch'));
-    last = b && live() ? { label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked') === 'true', p: b._lgP, t: Date.now(), el: b } : null;
-    if (last && e.target.closest('.ios-tog') && !e.target.closest('button.switch')) { clearTimeout(b._lgT); b.classList.add('lg-press'); b._lgT = settle(b, HOLD); }
-  }, true);
-  new MutationObserver(() => {
-    if (!last || Date.now() - last.t > 400 || document.contains(last.el)) return;
-    const n = [...document.querySelectorAll('button.switch')].find(x => x.getAttribute('aria-label') === last.label);
-    if (!n || n._lgDone) return;
-    const now = n.getAttribute('aria-checked') === 'true', was = last.on, p0 = last.p != null ? last.p : (was ? 1 : 0); last = null; n._lgDone = true;
-    if (now === was) return;
-    n.classList.add('lg-press'); n.style.setProperty('--p', p0); n.style.transition = 'none';
-    requestAnimationFrame(() => requestAnimationFrame(() => { n.style.removeProperty('--p'); n.style.removeProperty('transition'); n._lgT = settle(n, HOLD); }));
-  }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
