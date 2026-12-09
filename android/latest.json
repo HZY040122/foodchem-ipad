@@ -1,6 +1,6 @@
 {
-  "versionCode": 73,
-  "versionName": "2.13.13",
-  "apk": "FoodChemReview-v2.13.13.apk",
-  "notes": "设置里不再闪烁，开关去掉放大玻璃效果；直接覆盖安装，学习进度会保留"
+  "versionCode": 74,
+  "versionName": "2.13.14",
+  "apk": "FoodChemReview-v2.13.14.apk",
+  "notes": "设置顶栏改成 iPadOS 26 样式，按钮换成液态玻璃；直接覆盖安装，学习进度会保留"
 }
