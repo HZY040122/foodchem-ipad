@@ -1,6 +1,6 @@
 {
-  "versionCode": 72,
-  "versionName": "2.13.12",
-  "apk": "FoodChemReview-v2.13.12.apk",
-  "notes": "修正开关滑块位置和拖动开关的问题；直接覆盖安装，学习进度会保留"
+  "versionCode": 73,
+  "versionName": "2.13.13",
+  "apk": "FoodChemReview-v2.13.13.apk",
+  "notes": "设置里不再闪烁，开关去掉放大玻璃效果；直接覆盖安装，学习进度会保留"
 }
