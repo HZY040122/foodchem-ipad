@@ -1882,10 +1882,13 @@ html[data-theme="dark"][data-skin="glass"] :is(.card, .kitem, .hero, .li, .step,
 [data-skin="book"] .set-win { --shd: var(--paper); }
 .set-hd { position: absolute; top: 0; left: 0; right: 0; z-index: 3; box-shadow: none !important; pointer-events: none; }
 .set-hd > * { pointer-events: auto; }
-.set-hd::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -26px; z-index: -1; pointer-events: none;
+/* 只在列表往上滚过之后才出现（停在最顶上时和窗口底色完全一样，不会有色差）；右边留出滚动条的位置，不挡住它 */
+.set-hd::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: -26px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .22s ease;
   background: linear-gradient(to bottom, var(--shd) 0%, color-mix(in srgb, var(--shd) 82%, transparent) 50%, color-mix(in srgb, var(--shd) 0%, transparent) 100%);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%); }
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%), linear-gradient(to left, transparent 4px, #000 18px); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%), linear-gradient(to left, transparent 4px, #000 18px); mask-composite: intersect; }
+.set-hd.scrolled::before { opacity: 1; }
 .set-body { padding-top: 76px; scroll-padding-top: 76px; }
 /* 顶栏按钮：圆形液态玻璃，按下时微微放大 */
 :root:not([data-skin="md3"]) .set-hd .ios-cb { position: relative; background: rgba(255,255,255,.58);
