@@ -685,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.18', d: '2026-12-10', t: '复习站 2.13.18：主页面滚动条不再超出，回弹缩短调小', items: [
+    '主页面的滚动条在 App 里仍然伸到顶部：App 里负责滚动的是内容区，上一版只藏了整页的系统滚动条。现在内容区的系统滚动条也藏掉，换成从搜索栏下方开始的细条',
+    '滚动条拉过头时缩短的幅度调小了一半，最多缩到原来的一半长'] },
   { v: '2.13.17', d: '2026-12-10', t: '复习站 2.13.17：滚动条不再超出圆角和搜索栏', items: [
     '滚动条不再伸到圆角和顶栏、搜索栏后面：设置窗口里，滚动条从顶栏下方开始、在窗口下面的圆角之前结束；主页面上，从搜索栏下方开始、在屏幕底部圆角之前结束（手机上在底部标签栏之上）',
     '滚动条换成和 iPadOS 一样的细条，滚动时出现、停下后淡出，拉过头时会变短。只在 iPad 和手机上换，电脑上保留原来可以拖动的滚动条'] },
@@ -2771,7 +2774,7 @@ function sbPaint(sb, st, H, C) {
   const max = H - C, T = sb.clientHeight;
   if (max < 2 || T < 20) { sb.classList.remove('on'); return; }
   const th = Math.max(36, T * C / H), over = st < 0 ? -st : st > max ? st - max : 0;
-  const h = Math.max(10, th - over), y = st <= 0 ? 0 : st >= max ? T - h : (T - th) * st / max;
+  const h = Math.max(th * .5, th - over * .45), y = st <= 0 ? 0 : st >= max ? T - h : (T - th) * st / max;
   const i = sb.firstElementChild; i.style.height = h.toFixed(1) + 'px'; i.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
   sb.classList.add('on'); clearTimeout(sb._t); sb._t = setTimeout(() => sb.classList.remove('on'), 900);
 }
@@ -2793,9 +2796,15 @@ function pageSB() {
   sb.style.setProperty('--psb-top', Math.round(top) + 'px');
   const bn = box(document.querySelector('.bnav'));
   if (bn && bn.top > innerHeight / 2) sb.style.setProperty('--psb-bot', Math.round(innerHeight - bn.top + 8) + 'px'); else sb.style.removeProperty('--psb-bot');
-  const se = document.scrollingElement || document.documentElement; sbPaint(sb, se.scrollTop, se.scrollHeight, innerHeight);
+  /* App 外壳里滚动的是内容区 #main，普通网页里是整个页面 */
+  const sc = scroller();
+  if (sc === window) { const se = document.scrollingElement || document.documentElement; sbPaint(sb, se.scrollTop, se.scrollHeight, innerHeight); }
+  else sbPaint(sb, sc.scrollTop, sc.scrollHeight, sc.clientHeight);
 }
-if (SB_TOUCH) window.addEventListener('scroll', pageSB, { passive: true });
+if (SB_TOUCH) {
+  window.addEventListener('scroll', pageSB, { passive: true });
+  document.addEventListener('scroll', e => { if (e.target && e.target.id === 'main') pageSB(); }, { passive: true, capture: true });
+}
 /* 设置里改一个开关也会把整个设置窗口重画一遍：内容没变的分页一直沿用原来的元素（不拿下来再放回去），
    这样开关那一行、演示动画和卡片都不会闪一下，滑块也能平滑地滑过去 */
 function setMerge(real, tmp, keep) {

@@ -1921,8 +1921,9 @@ html[data-theme="dark"][data-skin="glass"] :is(.card, .kitem, .hero, .li, .step,
 :root[data-theme="dark"] .set-sb i, :root[data-theme="dark"] .pg-sb i { background: rgba(255,255,255,.42); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .set-sb i, :root:not([data-theme="light"]) .pg-sb i { background: rgba(255,255,255,.42); } }
 @media (hover: none) and (pointer: coarse) {
-  html, #setBody { scrollbar-width: none; }
-  html::-webkit-scrollbar, body::-webkit-scrollbar, #setBody::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  /* App 外壳里负责滚动的是内容区 #main，普通网页里是整个页面，两种都藏掉系统滚动条 */
+  html, #main, #setBody { scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar, #main::-webkit-scrollbar, #setBody::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .set-sb { display: block; position: absolute; right: 4px; top: var(--sb-top); bottom: var(--sb-bot); width: 3px; z-index: 4; pointer-events: none; }
   /* 主页面：上面从搜索栏（手机上是顶栏）下方开始，下面在屏幕圆角／底部标签栏之前结束；具体位置由 pageSB() 量出来 */
   .pg-sb { display: block; position: fixed; right: 3px; top: var(--psb-top, 64px); bottom: var(--psb-bot, calc(18px + env(safe-area-inset-bottom))); width: 3px; z-index: 46; pointer-events: none; }
