@@ -1,6 +1,6 @@
 {
-  "versionCode": 78,
-  "versionName": "2.13.18",
-  "apk": "FoodChemReview-v2.13.18.apk",
-  "notes": "主页面滚动条不再超出，回弹缩短调小；直接覆盖安装，学习进度会保留"
+  "versionCode": 79,
+  "versionName": "2.13.19",
+  "apk": "FoodChemReview-v2.13.19.apk",
+  "notes": "模拟卷新增「背真题」；直接覆盖安装，学习进度会保留"
 }
