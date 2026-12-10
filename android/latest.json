@@ -1,6 +1,6 @@
 {
-  "versionCode": 75,
-  "versionName": "2.13.15",
-  "apk": "FoodChemReview-v2.13.15.apk",
-  "notes": "设置顶栏色差和遮挡滚动条的修正；直接覆盖安装，学习进度会保留"
+  "versionCode": 76,
+  "versionName": "2.13.16",
+  "apk": "FoodChemReview-v2.13.16.apk",
+  "notes": "切换页面时玻璃卡片不再先变白；直接覆盖安装，学习进度会保留"
 }
