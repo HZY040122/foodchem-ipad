@@ -685,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.16', d: '2026-12-10', t: '复习站 2.13.16：切换页面时玻璃卡片不再先变白', items: [
+    '玻璃主题下切换页面时，卡片会先显示成一块偏白的底，动画结束后才突然透出底图的颜色。原因是翻页动画让整页一起淡入，整页在半透明的那一下，里面的玻璃卡片看不到后面的底图',
+    '现在整页不再一起淡入，改成每张卡片、每块内容各自淡入滑入，玻璃从第一帧起就透出底图的颜色；翻页的样子和以前一样'] },
   { v: '2.13.15', d: '2026-12-09', t: '复习站 2.13.15：设置顶栏色差和遮挡滚动条的修正', items: [
     '设置停在最顶上时，顶栏和窗口底色有色差：顶栏的渐变模糊层现在只在列表往上滚过之后才淡入，停在最顶上时和窗口底色完全一样',
     '顶栏不再挡住右边的滚动条：渐变层在最右边一小段渐渐变透明，滚动条一直看得见'] },
@@ -1245,6 +1248,7 @@ function render() {
   if (changed) { const fwd = pi > render.lastIdx; m.className = (fwd ? 'turn ' : '') + 'pg-in ' + (fwd ? 'fwd' : 'back'); pageFlip(main, old, fwd); }
   render.last = p; render.lastIdx = pi;
   main.replaceChildren(m); f(m);
+  if (changed) glassPageIn(m);
   /* 设置窗口开着时，改动后同步刷新窗口里的内容（正在输入时不刷新，免得打断） */
   if (typeof syncBadge === 'function') syncBadge();
   if (SET.open) { const a = document.activeElement; if (!(a && a.closest && a.closest('.set-ov') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) setFill(); }
@@ -1258,6 +1262,18 @@ function render() {
 /* 书本风格的翻页（两种方向都以书脊为轴，和真书一样）：
    往后翻：旧的一页放进一张浮在正文上的“纸”里，绕书脊掀起离开，新的一页在下面露出来；
    往前翻：旧的一页留在下面不动，新的一页从左边绕书脊翻过来，盖在旧页上 */
+/* 玻璃主题翻页：淡入不再放在整页容器上，而是放在每块玻璃（卡片、按钮）和每块普通内容自己身上。
+   整页容器一旦在做透明度动画，Safari 里它里面的玻璃就透不出后面的底图，会先显示成一块偏白的底，动画结束才突然透出颜色 */
+function glassPageIn(m) {
+  if (document.documentElement.getAttribute('data-skin') !== 'glass') return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const G = '.card, .kitem, .hero, .btn', out = [], vh = innerHeight + 80;
+  const walk = el => { for (const c of el.children) { if (c.matches(G) || !c.querySelector(G)) out.push(c); else walk(c); } };
+  walk(m);
+  const on = out.filter(c => { const r = c.getBoundingClientRect(); return r.bottom > -40 && r.top < vh && (r.width || r.height); });   /* 只动屏幕上看得见的，长列表不卡 */
+  on.forEach(c => c.classList.add('gl-a'));
+  setTimeout(() => on.forEach(c => c.classList.remove('gl-a')), 520);
+}
 function pageFlip(main, old, forward) {
   if (S.settings.skin !== 'book' || !old || !old.dataset.pg) return;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

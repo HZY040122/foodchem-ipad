@@ -826,8 +826,9 @@ body:has(.sheet-wrap) .bnav { visibility: hidden; }
   [data-skin="glass"] .bnav [aria-current="page"] { color: var(--accent); background: rgba(118,118,128,.14); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-skin="glass"] main > div.pg-in { animation: glIn .42s cubic-bezier(.2,.9,.25,1) both; }
-  [data-skin="glass"] main > div.pg-in.back { animation-name: glBack; }
+  /* 不在整页容器上做透明度动画（会让里面的玻璃先变白再透出颜色），改由 glassPageIn() 给每块内容各自加 .gl-a */
+  [data-skin="glass"] main > div.pg-in .gl-a { animation: glIn .42s cubic-bezier(.2,.9,.25,1) both; }
+  [data-skin="glass"] main > div.pg-in.back .gl-a { animation-name: glBack; }
   @keyframes glIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
   @keyframes glBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 }
