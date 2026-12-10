@@ -685,6 +685,9 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.17', d: '2026-12-10', t: '复习站 2.13.17：滚动条不再超出圆角和搜索栏', items: [
+    '滚动条不再伸到圆角和顶栏、搜索栏后面：设置窗口里，滚动条从顶栏下方开始、在窗口下面的圆角之前结束；主页面上，从搜索栏下方开始、在屏幕底部圆角之前结束（手机上在底部标签栏之上）',
+    '滚动条换成和 iPadOS 一样的细条，滚动时出现、停下后淡出，拉过头时会变短。只在 iPad 和手机上换，电脑上保留原来可以拖动的滚动条'] },
   { v: '2.13.16', d: '2026-12-10', t: '复习站 2.13.16：切换页面时玻璃卡片不再先变白', items: [
     '玻璃主题下切换页面时，卡片会先显示成一块偏白的底，动画结束后才突然透出底图的颜色。原因是翻页动画让整页一起淡入，整页在半透明的那一下，里面的玻璃卡片看不到后面的底图',
     '现在整页不再一起淡入，改成每张卡片、每块内容各自淡入滑入，玻璃从第一帧起就透出底图的颜色；翻页的样子和以前一样'] },
@@ -2666,7 +2669,7 @@ function openSettings(sec) {
       const ht = e.target.closest('[data-htry]'); if (ht) { haptic(ht.dataset.htry, true); ht.classList.remove('hit'); void ht.offsetWidth; ht.classList.add('hit'); return; }
       const sr = e.target.closest('[data-srch]'); if (sr) { S.settings.labSearch = sr.dataset.srch === 'float'; save(); render(); return; }
     });
-    $('#setBody').addEventListener('scroll', e => { if (document.getElementById('setInfo')) setInfoClose(); const h = document.querySelector('.set-hd'); if (h) h.classList.toggle('scrolled', e.target.scrollTop > 4); }, { passive: true });
+    $('#setBody').addEventListener('scroll', e => { if (document.getElementById('setInfo')) setInfoClose(); const h = document.querySelector('.set-hd'); if (h) h.classList.toggle('scrolled', e.target.scrollTop > 4); setSB(); }, { passive: true });
   }
   setFill(); $('#setBody').scrollTop = 0;
 }
@@ -2762,6 +2765,37 @@ function setFill() {
 }
 /* 标记「这次重绘来自设置里的开关」，render() 会等滑块滑完再做 */
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.set-win') && e.target.closest('button.switch, .ios-tog')) { render.swClick = true; setTimeout(() => { render.swClick = false; }, 0); } }, true);
+/* 自己画的滚动条（见 CSS .set-sb / .pg-sb）：位置和长度按滚动比例算，拉过头时像 iOS 一样变短。只在触屏上用 */
+const SB_TOUCH = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+function sbPaint(sb, st, H, C) {
+  const max = H - C, T = sb.clientHeight;
+  if (max < 2 || T < 20) { sb.classList.remove('on'); return; }
+  const th = Math.max(36, T * C / H), over = st < 0 ? -st : st > max ? st - max : 0;
+  const h = Math.max(10, th - over), y = st <= 0 ? 0 : st >= max ? T - h : (T - th) * st / max;
+  const i = sb.firstElementChild; i.style.height = h.toFixed(1) + 'px'; i.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+  sb.classList.add('on'); clearTimeout(sb._t); sb._t = setTimeout(() => sb.classList.remove('on'), 900);
+}
+function sbMake(parent, cls, id) {
+  let sb = id ? document.getElementById(id) : parent.querySelector('.' + cls);
+  if (!sb) { sb = document.createElement('div'); sb.className = cls; if (id) sb.id = id; sb.setAttribute('aria-hidden', 'true'); sb.innerHTML = '<i></i>'; parent.appendChild(sb); }
+  return sb;
+}
+function setSB() {
+  if (!SB_TOUCH) return;
+  const b = document.getElementById('setBody'), w = b && b.closest('.set-win'); if (!w) return;
+  sbPaint(sbMake(w, 'set-sb'), b.scrollTop, b.scrollHeight, b.clientHeight);
+}
+function pageSB() {
+  if (!SB_TOUCH) return;
+  const sb = sbMake(document.body, 'pg-sb', 'pgSB');
+  const box = e => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
+  let top = 10; for (const id of ['gsPill', 'topnav']) { const r = box(document.getElementById(id)); if (r && r.top < 140) top = Math.max(top, r.bottom + 8); }
+  sb.style.setProperty('--psb-top', Math.round(top) + 'px');
+  const bn = box(document.querySelector('.bnav'));
+  if (bn && bn.top > innerHeight / 2) sb.style.setProperty('--psb-bot', Math.round(innerHeight - bn.top + 8) + 'px'); else sb.style.removeProperty('--psb-bot');
+  const se = document.scrollingElement || document.documentElement; sbPaint(sb, se.scrollTop, se.scrollHeight, innerHeight);
+}
+if (SB_TOUCH) window.addEventListener('scroll', pageSB, { passive: true });
 /* 设置里改一个开关也会把整个设置窗口重画一遍：内容没变的分页一直沿用原来的元素（不拿下来再放回去），
    这样开关那一行、演示动画和卡片都不会闪一下，滑块也能平滑地滑过去 */
 function setMerge(real, tmp, keep) {
