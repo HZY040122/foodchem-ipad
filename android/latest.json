@@ -1,6 +1,6 @@
 {
-  "versionCode": 77,
-  "versionName": "2.13.17",
-  "apk": "FoodChemReview-v2.13.17.apk",
-  "notes": "滚动条不再超出圆角和搜索栏；直接覆盖安装，学习进度会保留"
+  "versionCode": 78,
+  "versionName": "2.13.18",
+  "apk": "FoodChemReview-v2.13.18.apk",
+  "notes": "主页面滚动条不再超出，回弹缩短调小；直接覆盖安装，学习进度会保留"
 }
