@@ -323,7 +323,7 @@ const syncReady = (async () => {
 const featOn = k => S.settings[k] !== false;   /* 已转正的功能（背诵、冲刺计划、睡前回顾）：默认开启，在设置里关 */
 const qs = id => S.q[id] || { l: 0, n: 0, c: 0, w: 0, t: 0, d: 0 };
 function logDone() { const k = dkey(); const L = logMine(k); L.by[DEV].done = (L.by[DEV].done || 0) + 1; logSum(L); S.log[k] = L; }
-function rate(id, l) {
+function rate(id, l, noLog) {
   const s = Object.assign({ l: 0, n: 0, c: 0, w: 0 }, S.q[id]); const now = Date.now();
   s.n++; s.l = l; s.t = now;
   if (l === 1) { s.c = 0; s.d = now + 10 * 60e3; s.w = 1; }
@@ -331,8 +331,8 @@ function rate(id, l) {
   else { s.c = (s.c || 0) + 1; s.d = sod() + [2, 4, 7, 15, 30][Math.min(s.c - 1, 4)] * DAY; if (s.c >= 2) s.w = 0; }
   S.q[id] = s;
   /* 同一道题在不同年份重复出过（题型和题干一样）：掌握程度和复习时间一起更新，各年份的副本不会一个「掌握」一个「未练」 */
-  for (const x of dupsOf(id)) { const o = S.q[x] || {}; S.q[x] = Object.assign({ w: 0 }, o, { l: s.l, n: Math.max(o.n || 0, s.n), c: s.c, d: s.d, t: s.t }); if (s.w === 0) S.q[x].w = 0; refreshRows(x); }
-  logDone(); save(); refreshRows(id);
+  for (const x of dupsOf(id)) { const o = S.q[x] || {}; S.q[x] = Object.assign({ w: 0 }, o, { l: s.l, n: Math.max(o.n || 0, s.n), c: s.c, d: s.d, t: s.t }); if (s.l === 3 && s.c >= 2) S.q[x].w = 0; refreshRows(x); }
+  if (!noLog) logDone(); save(); refreshRows(id);
   haptic(l === 3 ? 'confirm' : l === 1 ? 'reject' : 'tap');
 }
 /* 重复出现的题：按「题型 + 去掉空格标点的题干」分组 */
@@ -366,6 +366,9 @@ function refreshRows(id) {
   });
 }
 const isDue = id => { const s = S.q[id]; return s && s.l > 0 && s.d <= Date.now() && !(s.l === 3 && s.c >= 5); };
+/* 同一道题在不同年份的副本只留一份（按题库顺序取第一份）：到期复习、睡前回顾和各种计数里不会重复出现 */
+function oneEach(ids) { const seen = new Set(); return ids.filter(id => { if (seen.has(id)) return false; seen.add(id); dupsOf(id).forEach(x => seen.add(x)); return true; }); }
+const dueIds = () => oneEach(BANK.filter(q => isDue(q.id)).map(q => q.id));
 
 /* ---------- 题卡 ---------- */
 function keyLetter(q) { const m = /^\s*([A-E])(?![A-Za-z])/.exec(q.key || ''); return m ? m[1] : null; }
@@ -639,7 +642,10 @@ function qcard(q, o = {}) {
     if (b.dataset.a === 'note') { const n = $('.nt', el); n.hidden = !n.hidden; if (!n.hidden) $('textarea', n).focus(); }
     if (b.dataset.r) doRate(+b.dataset.r);
   });
+  let lastL = null;
   function doRate(l, auto, restore) {
+    if (!restore && !auto && lastL === l) return;   /* 同一个评分连点两下只算一次 */
+    lastL = l;
     if (!restore) rate(q.id, l);
     if (K && !restore) { K.lv = l; if (auto) K.open = true; keepSave(); }
     $$('.rt .btn', el).forEach(x => x.setAttribute('aria-pressed', x.dataset.r == l));
@@ -659,7 +665,9 @@ function qcard(q, o = {}) {
     if (K.lv) doRate(K.lv, false, true);
   }
   const nta = $('.nt textarea', el);
-  if (nta) nta.addEventListener('change', () => { const st = Object.assign({ l: 0, n: 0, c: 0, w: 0 }, S.q[q.id]); st.note = nta.value; st.t = Date.now(); if (nta.value) st.w = st.w || 0; S.q[q.id] = st; save(); });
+  if (nta) { const saveNote = () => { clearTimeout(nta._t); const st = Object.assign({ l: 0, n: 0, c: 0, w: 0 }, S.q[q.id]); if ((st.note || '') === nta.value) return; st.note = nta.value; st.t = Date.now(); if (nta.value) st.w = st.w || 0; S.q[q.id] = st; save(); };
+    /* 边打边存（停顿半秒就保存），不用先点到框外 */
+    nta.addEventListener('input', () => { clearTimeout(nta._t); nta._t = setTimeout(saveNote, 500); }); nta.addEventListener('change', saveNote); nta.addEventListener('blur', saveNote); }
   return el;
 }
 /* 浮层统一摆放：宽屏时在内容区居中（不算侧边栏），顶部和悬浮搜索框、搜索浮层对齐 */
@@ -685,6 +693,15 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.20', d: '2026-12-11', t: '复习站 2.13.20：修复 8 个问题', items: [
+    '不同年份重复出过的同一道题，在到期复习、睡前回顾和到期题数里只算一次，不再重复出现',
+    '名解闪卡评分时，不会再清掉其他年份那几份上的笔记和错题本标记',
+    '名解闪卡连点两下只算一次，不会把下一张跳过去；练习页同一个评分连点两下也只算一次',
+    '模拟卷按要点给分时，一道题只算一次复习，多点几个要点不会把它提前算成「已掌握」',
+    '做到一半的模拟卷会存在本机，刷新或 App 被关掉后能接着做；有作答时点「放弃」会先确认',
+    '全是主观题的模拟卷交卷后不再先记一个 0 分，自己评了分才记进历史成绩',
+    '笔记边打边存，不用先点到框外',
+    '安卓每日提醒的文字会按复习路径有没有做完来显示'] },
   { v: '2.13.19', d: '2026-12-10', t: '复习站 2.13.19：模拟卷新增「背真题」', items: [
     '模拟卷「按年份做真题」新增「背真题」：选好年份点「背真题」，按题型列出这一年的全部真题，每题下面可以展开或收起参考答案',
     '顶栏可以直接换年份、一键全部展开或收起；点题目可以单独打开这道题练习、朗读和记笔记'] },
@@ -1154,6 +1171,10 @@ const PAGES_BASE = [['today', '今日', '今'], ['map', '知识结构', '图'], 
 let PAGES = PAGES_BASE.slice();
 function syncPages() { const ex = []; if (featOn('labFlash')) ex.push(['flash', '名解闪卡', '闪']); if (S.settings.labCompare) ex.push(['compare', '易混对比', '比']); if (S.settings.labFrame) ex.push(['frame', '答题框架', '框']); const base = PAGES_BASE.filter(x => !(featOn('labSearch') && x[0] === 'search')), at = base.findIndex(x => x[0] === 'daily') + 1; PAGES = base.slice(0, at).concat(ex, base.slice(at)); }
 const NAV = { learnMod: 1, learnOpen: null, pathC: null, pathStep: 1, pf: { t: '全部', m: 0, lv: 'all', y1: 2004, y2: 2026, order: 'new', c: '', ids: null, i: 0, showList: true }, mock: null, mapMod: null, q: '' };
+/* 做到一半的模拟卷存在本机：刷新、App 被系统关掉或更新后都能接着做 */
+const MKLS = 'fcsite.mock';
+function keepMock() { try { const M = NAV.mock; if (M) { const { tk, _kt, ...o } = M; localStorage.setItem(MKLS, JSON.stringify(o)); } else localStorage.removeItem(MKLS); } catch (e) { } }
+try { const r = localStorage.getItem(MKLS); if (r) { const o = JSON.parse(r); if (o && Array.isArray(o.ids) && o.ids.length && o.ids.every(id => BY[id])) NAV.mock = o; else localStorage.removeItem(MKLS); } } catch (e) { }
 function navHTML() {
   syncPages();
   let cur = location.hash.slice(1) || 'today'; 
@@ -1325,7 +1346,7 @@ setInterval(() => {
 window.addEventListener('pagehide', flushTime);
 function pToday(m) {
   const today = dkey(); const L = S.log[today] || { min: 0, done: 0 };
-  const due = BANK.filter(q => isDue(q.id)).length;
+  const due = dueIds().length;
   const wrong = BANK.filter(q => qs(q.id).w).length;
   const D = S.daily[today]; const dDone = D ? Object.keys(D.res).length : 0, dTot = D ? D.ids.length : (S.settings.dailyN || 12);
   /* 本周 = 从这周一到今天（之前算的是最近 7 天，刚开始用的头几天看起来和总时长一样） */
@@ -1361,7 +1382,7 @@ function pToday(m) {
   <h2>高频考点（按出现年数和近年热度排序）</h2>
   <div class="list" id="hot"></div>`;
   $('#hot').innerHTML = Object.entries(CS).sort((a, b) => b[1].prio - a[1].prio).slice(0, 8).map(([id, s]) => clusterRow(id)).join('');
-  if (HAS_REM) try { window.AndroidApp.setReminderText((featOn('labNight') && nightIds().length ? `睡前回顾：今天有 ${nightIds().length} 道题没掌握 · ` : '') + PL.done ? `今天的复习路径已完成，还有 ${due} 题到期复习` : `今天的复习路径：「${rc.n}」（已完成 ${pStep}/3 步）· ${due} 题到期复习`); } catch (e) { }
+  if (HAS_REM) try { window.AndroidApp.setReminderText((featOn('labNight') && nightIds().length ? `睡前回顾：今天有 ${nightIds().length} 道题没掌握 · ` : '') + (PL.done ? `今天的复习路径已完成，还有 ${due} 题到期复习` : `今天的复习路径：「${rc.n}」（已完成 ${pStep}/3 步）· ${due} 题到期复习`)); } catch (e) { }
   const mp = $('#morePath'); if (mp) mp.onclick = () => { S.planPath = { c: recommendCluster(S.planPath.c), t: Date.now() }; save(); render(); };
   $('#dur').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { S.settings.dur = +b.dataset.d; save(); render(); } };
   $('#tbtn').onclick = () => { flushTime(); S.settings.autoTime = S.settings.autoTime === false; save(); render(); };
@@ -1369,7 +1390,7 @@ function pToday(m) {
     const b = e.target.closest('[data-go]'); if (b) {
       const g = b.dataset.go;
       if (g === 'path') { NAV.pathC = b.dataset.c; NAV.pathStep = +(b.dataset.step || 1); go('path'); }
-      else if (g === 'due') { const ids = BANK.filter(q => isDue(q.id)).map(q => q.id); const w = BANK.filter(q => qs(q.id).w && !ids.includes(q.id)).map(q => q.id); startPractice(ids.concat(w), '到期复习 + 错题'); }
+      else if (g === 'due') { const ids = dueIds(); const w = BANK.filter(q => qs(q.id).w && !ids.includes(q.id)).map(q => q.id); startPractice(oneEach(ids.concat(w)), '到期复习 + 错题'); }
       else if (g === 'night') startPractice(nightIds(), '睡前回顾');
       else if (g === 'learn') { const it = b.dataset.it; if (it) { NAV.learnMod = +it.split('-')[0]; NAV.learnOpen = it; } go('learn'); }
       else go(g);
@@ -1690,12 +1711,17 @@ function pMock(m) {
     <div class="grid g2"><div class="card"><h3>按现行卷型组卷</h3><p class="note">优先抽薄弱和高频考点的题，每次组卷都不同。</p><button class="btn pri" id="mk1">开始一套模拟卷</button></div>
     <div class="card"><h3>按年份做真题</h3><div class="row"><select id="my" aria-label="年份">${YEARS.map(y => `<option>${y}</option>`).join('')}</select><button class="btn" id="mk2">开始</button><button class="btn" id="mk3">背真题</button></div><p class="note">2025 年为回忆版，题目不全。旧年份的题型和分值跟现在不完全一样，满分按现行分值估算，仅供参考。</p></div></div>
     <h2>历史成绩</h2>${S.mocks.length ? `<div class="tw"><table class="t"><tr><th>时间</th><th>试卷</th><th>得分</th><th>用时</th></tr>${S.mocks.slice().reverse().map(x => `<tr><td>${new Date(x.ts).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.title)}</td><td><b>${x.score}</b> / ${x.total}</td><td>${x.min != null ? x.min + " 分钟" : "—"}</td></tr>`).join('')}</table></div>` : '<p class="empty">还没有做过模拟卷。</p>'}`;
-    $('#mk1').onclick = () => { NAV.mock = { title: '现行卷型模拟卷', ids: makeMock('mix'), start: Date.now(), sub: false, sc: {}, mix: true }; render(); };
+    $('#mk1').onclick = () => { NAV.mock = { title: '现行卷型模拟卷', ids: makeMock('mix'), start: Date.now(), sub: false, sc: {}, mix: true }; keepMock(); render(); };
     $('#mk3').onclick = () => { NAV.recite = { y: +$('#my').value, open: {} }; render(); toTop(); };
-    $('#mk2').onclick = () => { const y = +$('#my').value; NAV.mock = { title: y + ' 年真题', ids: makeMock('year', y), start: Date.now(), sub: false, sc: {} }; render(); };
+    $('#mk2').onclick = () => { const y = +$('#my').value; NAV.mock = { title: y + ' 年真题', ids: makeMock('year', y), start: Date.now(), sub: false, sc: {} }; keepMock(); render(); };
     return;
   }
   const total = M.ids.reduce((s, id) => s + PTS[BY[id].t], 0);
+  /* 一道题在这套卷子里只算一次复习：改分时先退回打分前的记录，再按新分数记一次（不重复计入今天已做） */
+  const rateMock = (id, l) => { M.pre = M.pre || {}; const first = !M.pre[id];
+    if (first) { M.pre[id] = {}; [id, ...dupsOf(id)].forEach(x => { M.pre[id][x] = S.q[x] ? JSON.parse(JSON.stringify(S.q[x])) : null; }); }
+    else Object.entries(M.pre[id]).forEach(([x, v]) => { const keep = S.q[x] || {}; if (v) S.q[x] = Object.assign(JSON.parse(JSON.stringify(v)), keep.note != null ? { note: keep.note } : {}); else delete S.q[x]; });
+    rate(id, l, !first); };
   const groups = []; M.ids.forEach(id => { const t = BY[id].t; const k = t; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, ids: [] }); g.ids.push(id); });
   const CN = ['一', '二', '三', '四', '五', '六', '七'];
   m.innerHTML = `<div class="sticky"><div class="row"><b>${esc(M.title)}</b><span class="note">满分 ${total}</span><span class="sp"></span><span class="timer" id="mt"></span>${M.sub ? `<b id="msc"></b>` : '<button class="btn pri" id="sub">交卷</button>'}<button class="btn sm ghost" id="quit">${M.sub ? '返回' : '放弃'}</button></div></div>
@@ -1703,7 +1729,7 @@ function pMock(m) {
   ${groups.map((g, gi) => `<h2>${CN[gi]}、${TLABEL[g.k]}${/[释析]$/.test(TLABEL[g.k]) ? '' : '题'}（${g.ids.length} 题，每题 ${PTS[BY[g.ids[0]].t]} 分，共 ${g.ids.length * PTS[BY[g.ids[0]].t]} 分）</h2><div class="list">${g.ids.map((id, i) => { const q = BY[id]; const full = PTS[q.t]; return `<div class="card q" data-id="${id}"><div class="qtext">${i + 1}. ${esc(q.q)}</div>${mockKey(q) ? mockOpts(q, M) : `${q.opts ? `<div class="note">${q.opts.map(([a, t]) => esc(a + '. ' + t)).join('　')}</div>` : ''}<textarea aria-label="作答" ${M.sub ? 'readonly' : ''}>${esc((M.ans || {})[id] || '')}</textarea>`}${M.sub ? `<div class="ans"><div class="h">参考答案</div>${q.a || ''}</div><div class="row"><span class="note">本题得分</span><input type="number" min="0" max="${full}" step="${full > 3 ? 1 : 0.5}" value="${M.sc[id] != null ? M.sc[id] : ''}" data-sc="${id}" aria-label="得分" style="width:80px"><span class="note">/ ${full}</span><button class="btn sm" data-full="${id}">满分</button><button class="btn sm" data-zero="${id}">0 分</button>${S.settings.labPoints && answerPoints(q).length > 1 ? `<button class="btn sm" data-mpt="${id}">按要点给分</button>` : ''}</div><div class="ptc" data-mpc="${id}" hidden><div class="ph"><b>按要点给分</b><span class="note">勾上你答出来的要点，分数按比例自动填好</span></div><div class="pchips">${answerPoints(q).map((p, j) => `<button class="pchip" data-mpi="${j}" aria-pressed="false"><span class="rn">${j + 1}</span>${esc(p.label || p.hint)}</button>`).join('')}</div></div>` : ''}</div>`; }).join('')}</div>`).join('')}`;
   const tick = () => { const t = $('#mt'); if (!t) return clearInterval(M.tk); const used = Math.floor(((M.end || Date.now()) - M.start) / 60000); t.textContent = M.sub ? `用时 ${used} 分钟` : `剩余 ${Math.max(0, 180 - used)} 分钟`; };
   clearInterval(M.tk); M.tk = setInterval(tick, 20000); tick();
-  m.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA' && !M.sub) { const id = e.target.closest('[data-id]').dataset.id; M.ans = M.ans || {}; M.ans[id] = e.target.value; } });
+  m.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA' && !M.sub) { const id = e.target.closest('[data-id]').dataset.id; M.ans = M.ans || {}; M.ans[id] = e.target.value; clearTimeout(M._kt); M._kt = setTimeout(keepMock, 500); } });
   const upd = () => { const sc = Object.values(M.sc).reduce((s, v) => s + (+v || 0), 0); const b = $('#msc'); if (b) b.textContent = `得分 ${sc} / ${total}（已评 ${Object.keys(M.sc).length}/${M.ids.length}）`; const dg = $('#mdiag', m); if (dg) { clearTimeout(dg._t); /* 稍等再重画：打分框失去焦点时会触发 change，立刻重画会吞掉正在点的按钮 */ dg._t = setTimeout(() => { const h = mockDiagHTML(M); if (dg._h !== h) { dg._h = h; dg.innerHTML = h; } }, dg._h ? 400 : 0); } return sc; };
   const dgEl = $('#mdiag', m); if (dgEl) dgEl.addEventListener('click', e => {
     const c = e.target.closest('[data-cl]'); if (c) { NAV.pathC = c.dataset.cl; NAV.pathStep = 1; go('path'); return; }
@@ -1711,7 +1737,7 @@ function pMock(m) {
     const w = e.target.closest('[data-mw]'); if (w) { w.dataset.mw.split(',').forEach(id => { const st = Object.assign({ l: 0, n: 0, c: 0, w: 0 }, S.q[id]); st.w = 1; st.t = Date.now(); S.q[id] = st; }); save(); w.outerHTML = '<span class="note">✓ 已加入错题本</span>'; } });
   if (M.sub) {
     upd();
-    m.addEventListener('change', e => { const id = e.target.dataset.sc; if (!id) return; const full = PTS[BY[id].t]; M.sc[id] = Math.max(0, Math.min(full, +e.target.value || 0)); e.target.value = M.sc[id]; const sc = upd(); saveMock(sc, total); const r = M.sc[id] / full; rate(id, r >= 0.8 ? 3 : r >= 0.4 ? 2 : 1); });
+    m.addEventListener('change', e => { const id = e.target.dataset.sc; if (!id) return; const full = PTS[BY[id].t]; M.sc[id] = Math.max(0, Math.min(full, +e.target.value || 0)); e.target.value = M.sc[id]; const sc = upd(); saveMock(sc, total); const r = M.sc[id] / full; rateMock(id, r >= 0.8 ? 3 : r >= 0.4 ? 2 : 1); keepMock(); });
     m.addEventListener('click', e => {
       const t = e.target.closest('[data-mpt]'); if (t) { const pc = $(`[data-mpc="${t.dataset.mpt}"]`, m); pc.hidden = !pc.hidden; return; }
       const c = e.target.closest('[data-mpi]'); if (c) {
@@ -1724,16 +1750,20 @@ function pMock(m) {
       }
       const id = e.target.dataset.full || e.target.dataset.zero; if (!id) return; const inp = $(`[data-sc="${id}"]`, m); inp.value = e.target.dataset.full ? PTS[BY[id].t] : 0; inp.dispatchEvent(new Event('change', { bubbles: true })); });
   }
-  if (!M.sub) m.addEventListener('click', e => { const b = e.target.closest('[data-mo]'); if (!b) return; const id = b.closest('[data-id]').dataset.id; M.ans = M.ans || {}; M.ans[id] = b.dataset.mo; $$('[data-mo]', b.parentNode).forEach(x => x.classList.toggle('sel', x === b)); });
+  if (!M.sub) m.addEventListener('click', e => { const b = e.target.closest('[data-mo]'); if (!b) return; const id = b.closest('[data-id]').dataset.id; M.ans = M.ans || {}; M.ans[id] = b.dataset.mo; keepMock(); $$('[data-mo]', b.parentNode).forEach(x => x.classList.toggle('sel', x === b)); });
   if (!M.sub) $('#sub').onclick = () => {
     const left = M.ids.filter(id => mockKey(BY[id]) && !(M.ans || {})[id]).length;
     if (left && !window.__noConfirmMock) { const t = $('#sub'); if (t.dataset.warn !== '1') { t.dataset.warn = '1'; t.textContent = `还有 ${left} 道选择/判断没选，再点一次交卷`; return; } }
     M.sub = true; M.end = Date.now();
-    M.ids.forEach(id => { const q = BY[id], k = mockKey(q); if (!k || M.sc[id] != null) return; const ok = (M.ans || {})[id] === k; M.sc[id] = ok ? PTS[q.t] : 0; rate(id, ok ? 3 : 1); });
-    saveMock(Object.values(M.sc).reduce((a, v) => a + (+v || 0), 0), total);
+    M.ids.forEach(id => { const q = BY[id], k = mockKey(q); if (!k || M.sc[id] != null) return; const ok = (M.ans || {})[id] === k; M.sc[id] = ok ? PTS[q.t] : 0; rateMock(id, ok ? 3 : 1); });
+    /* 8. 全是主观题的卷子交卷时还没有分数：等自己评了第一题再记进历史成绩，不先记一个 0 分 */
+    if (Object.keys(M.sc).length) saveMock(Object.values(M.sc).reduce((a, v) => a + (+v || 0), 0), total);
+    keepMock();
     render(); toTop();
   };
-  $('#quit').onclick = () => { clearInterval(M.tk); NAV.mock = null; render(); };
+  $('#quit').onclick = e => {
+    if (!M.sub && Object.values(M.ans || {}).some(v => v) && e.currentTarget.dataset.warn !== '1') { e.currentTarget.dataset.warn = '1'; e.currentTarget.textContent = '已作答的内容会丢掉，再点一次放弃'; return; }
+    clearInterval(M.tk); clearTimeout(M._kt); NAV.mock = null; keepMock(); render(); };
 }
 /* ---------- 背真题：按年份列出整套真题，答案可以一题题展开或收起 ---------- */
 function pRecite(m) {
@@ -1947,7 +1977,7 @@ function sprintHTML() {
   if (days === 0) body = `<p class="sp-ph">今天考试，加油！</p><p class="note">不再刷新题。早点出门，带好证件和文具，考前翻一下错题本里的笔记就好。</p>`;
   else if (days <= 2) body = `<p class="sp-ph">考前最后两天：只回顾，不做新题</p><ul class="chg"><li>把高频考点的要点过一遍：${all.slice(0, 8).map(chip).join('')}</li><li>${featOn('labFlash') ? '<a href="#flash">名解闪卡</a>' : '名词解释'}快速过一轮，只看「还不会」的</li><li>翻错题本里的笔记，早点睡</li></ul>`;
   else if (days <= 7) {
-    const wrong = BANK.filter(q => qs(q.id).w).length, due = BANK.filter(q => isDue(q.id)).length;
+    const wrong = BANK.filter(q => qs(q.id).w).length, due = dueIds().length;
     body = `<p class="sp-ph">最后一周：错题清零 + 模拟卷</p><ul class="chg"><li>错题本还有 <b>${wrong}</b> 题，今天到期 <b>${due}</b> 题 <button class="btn sm" data-go="due">去复习</button></li><li>${days % 2 === 1 ? '今天做一套模拟卷，严格按 3 小时计时 <button class="btn sm" data-go="mock">去做模拟卷</button>' : '今天不做整卷，把昨天模拟卷里丢分的题重新写一遍'}</li>${left.length ? `<li>还没过完、最常考的几个考点，挑一两个快速看要点：${left.slice(0, 4).map(chip).join('')}</li>` : ''}</ul>`;
   } else {
     const L = days - 7, per = Math.max(1, Math.ceil(left.length / L));
@@ -2088,9 +2118,12 @@ function pFlash(m) {
     <div class="row fl-btns"><button class="btn r1" data-fl="1">← 还不会</button><button class="btn r2" data-fl="2">模糊</button><button class="btn r3" data-fl="3">记住了 →</button></div>`;
   bindFl(m);
   const card = $('#flc'), flipC = () => { const b = $('.fl-back', card), f = $('.fl-front', card); const open = b.hidden; b.hidden = !open; f.hidden = open; card.classList.toggle('flipped', open); };
+  let committed = false;   /* 连点两下只算一次，不会把下一张跳过去 */
   const commit = l => {
+    if (committed) return; committed = true;
     rate(q.id, l); const st = S.q[q.id];
-    for (const x of g.slice(1)) S.q[x.id] = Object.assign({}, st);   /* 同一个名词在不同年份出现过，一起记 */
+    /* 同一个名词在不同年份出现过，掌握程度一起记；各年份自己的笔记、错题本标记保留 */
+    for (const x of g.slice(1)) { S.q[x.id] = Object.assign({ w: 0 }, S.q[x.id], { l: st.l, n: Math.max((S.q[x.id] || {}).n || 0, st.n), c: st.c, d: st.d, t: st.t }); if (st.l === 3 && st.c >= 2) S.q[x.id].w = 0; }
     save(); FL.res.push(l); FL.i++;
     card.classList.add(l === 3 ? 'out-r' : l === 1 ? 'out-l' : 'out-d'); setTimeout(render, 220);
   };
@@ -2185,7 +2218,7 @@ function trendTags(id) {
 }
 
 /* ---------- 睡前五分钟回顾：今天评了「不会」「模糊」的题 ---------- */
-function nightIds() { const t0 = sod(); return BANK.filter(q => { const s = qs(q.id); return s.l && s.l < 3 && s.t >= t0; }).map(q => q.id); }
+function nightIds() { const t0 = sod(); return oneEach(BANK.filter(q => { const s = qs(q.id); return s.l && s.l < 3 && s.t >= t0; }).map(q => q.id)); }
 function nightHTML() {
   const ids = nightIds(); if (!ids.length) return '';
   const h = new Date().getHours(), late = h >= 19 || h < 3;
@@ -2440,7 +2473,7 @@ function weekStart(off) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 function weekData(off) {
   const t0 = weekStart(off), e = new Date(t0); e.setDate(e.getDate() + 7); const t1 = e.getTime();
   const days = [...Array(7)].map((_, i) => { const d = new Date(t0); d.setDate(d.getDate() + i); const k = dkey(d.getTime()), L = S.log[k] || {}; return { k, d, min: Math.round(L.min || 0), done: L.done || 0 }; });
-  const rated = Object.entries(S.q).filter(([id, s]) => s && s.t >= t0 && s.t < t1 && BY[id]);
+  const rated = (ids => ids.map(id => [id, S.q[id]]))(oneEach(Object.keys(S.q).filter(id => { const s = S.q[id]; return s && s.t >= t0 && s.t < t1 && BY[id]; })));
   const lv = [0, 0, 0, 0]; const mod = {};
   rated.forEach(([id, s]) => { lv[s.l]++; const mo = qmod(BY[id]); if (mo) { mod[mo] = mod[mo] || [0, 0, 0, 0]; mod[mo][s.l]++; } });
   const dDays = days.filter(d => { const D = S.daily[d.k]; return D && D.ids && D.res && Object.keys(D.res).length >= D.ids.length; }).length;
@@ -3198,9 +3231,9 @@ const badgePerm = () => !('Notification' in window) || Notification.permission =
 let badgeT = 0;
 function syncBadge() {
   if (!BADGE_OK) return; clearTimeout(badgeT);
-  badgeT = setTimeout(() => { try { if (S.settings.badge && badgePerm()) { const n = BANK.filter(q => isDue(q.id)).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } else navigator.clearAppBadge(); } catch (e) { } }, 400);
+  badgeT = setTimeout(() => { try { if (S.settings.badge && badgePerm()) { const n = dueIds().length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } else navigator.clearAppBadge(); } catch (e) { } }, 400);
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(badgeT); if (BADGE_OK && S.settings.badge && badgePerm()) try { const n = BANK.filter(q => isDue(q.id)).length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) { } } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(badgeT); if (BADGE_OK && S.settings.badge && badgePerm()) try { const n = dueIds().length; n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) { } } });
 async function toggleBadge() {
   if (!BADGE_OK) return;
   const sw = v => $$('[data-badge] .switch').forEach(x => x.setAttribute('aria-checked', v));   /* 先在原地切换开关，重绘时这一页就不用整页换掉 */
