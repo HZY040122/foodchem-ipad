@@ -1,6 +1,6 @@
 {
-  "versionCode": 79,
-  "versionName": "2.13.19",
-  "apk": "FoodChemReview-v2.13.19.apk",
-  "notes": "模拟卷新增「背真题」；直接覆盖安装，学习进度会保留"
+  "versionCode": 80,
+  "versionName": "2.13.20",
+  "apk": "FoodChemReview-v2.13.20.apk",
+  "notes": "修复 8 个问题：重复题只算一次、闪卡不再清掉笔记、模拟卷做到一半会保存等；直接覆盖安装，学习进度会保留"
 }
