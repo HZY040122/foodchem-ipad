@@ -1,6 +1,6 @@
 {
-  "versionCode": 80,
-  "versionName": "2.13.20",
-  "apk": "FoodChemReview-v2.13.20.apk",
-  "notes": "修复 8 个问题：重复题只算一次、闪卡不再清掉笔记、模拟卷做到一半会保存等；直接覆盖安装，学习进度会保留"
+  "versionCode": 82,
+  "versionName": "2.13.21",
+  "apk": "FoodChemReview-v2.13.21.apk",
+  "notes": "复习路径全部完成后不再显示「继续第 3 步」；每日自测题量可选 10–30 题，也可以自定义；直接覆盖安装，学习进度会保留"
 }
