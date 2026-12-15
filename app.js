@@ -693,6 +693,10 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.21', d: '2026-12-15', t: '复习站 2.13.21：复习路径全部完成后的显示修正，每日自测题量可自定义', items: [
+    "复习路径：所有考点的三步都完成后，第二天首页不会再显示「继续（第 3 步）」、点进去再退出才变成「已完成」。现在会显示「全部考点已完成」，并每天推荐一个掌握度最低的考点用来巩固，可以点「换一个」",
+    "每日自测题量改成 10、12、16、20、30 题五档，也可以用滑杆在 5–50 题之间自定义，下面会显示客观题、名解、简答、论述各几道；从明天的自测（或点「换一组」）开始生效",
+  ] },
   { v: '2.13.20', d: '2026-12-11', t: '复习站 2.13.20：修复 8 个问题', items: [
     '不同年份重复出过的同一道题，在到期复习、睡前回顾和到期题数里只算一次，不再重复出现',
     '名解闪卡评分时，不会再清掉其他年份那几份上的笔记和错题本标记',
@@ -1348,14 +1352,16 @@ function pToday(m) {
   const today = dkey(); const L = S.log[today] || { min: 0, done: 0 };
   const due = dueIds().length;
   const wrong = BANK.filter(q => qs(q.id).w).length;
-  const D = S.daily[today]; const dDone = D ? Object.keys(D.res).length : 0, dTot = D ? D.ids.length : (S.settings.dailyN || 12);
+  const D = S.daily[today]; const dDone = D ? Object.keys(D.res).length : 0, dTot = D ? D.ids.length : dailyN();
   /* 本周 = 从这周一到今天（之前算的是最近 7 天，刚开始用的头几天看起来和总时长一样） */
   const wd = (new Date().getDay() + 6) % 7; let week = pend; for (let i = 0; i <= wd; i++) week += (S.log[dkey(Date.now() - i * DAY)] || {}).min || 0;
   let cd = '';
   if (S.settings.exam) { const d = Math.ceil((new Date(S.settings.exam + 'T00:00:00') - sod()) / DAY); if (d >= 0) cd = `距离考试还有 <b>${d}</b> 天。`; }
   const PL = planPath(); const rec = PL.c; const rc = CL[rec];
   const PP = S.path[rec] || {}, pStep = [PP.s1, PP.s2, PP.s3].filter(Boolean).length, pNext = !PP.s1 ? 1 : !PP.s2 ? 2 : 3;
-  const pathBtn = PL.done ? `<div class="pdone"><span class="chip ok">✓ 今日已完成</span><button class="btn sm" id="morePath">加练一个新路径</button></div>`
+  const ALL = allPathsDone(), nCS = Object.keys(CS).length, rmm = clusterMastery(rec);
+  const pathBtn = PL.all ? `<div class="pdone"><span class="chip ok">✓ 全部 ${nCS} 个考点已完成</span><button class="btn sm" id="morePath">换一个</button><button class="btn pri sm" data-go="path" data-c="${rec}" data-step="1">去巩固</button></div>`
+    : PL.done ? `<div class="pdone"><span class="chip ok">✓ 今日已完成</span><button class="btn sm" id="morePath">${ALL ? '巩固一个考点' : '加练一个新路径'}</button></div>`
     : `<button class="btn pri" data-go="path" data-c="${rec}" data-step="${pNext}">${pStep ? `继续（第 ${pNext} 步）` : '开始'}</button>`;
   const item = MODS.flatMap(x => x.items).find(it => it.cs.includes(rec));
   const dur = S.settings.dur || 90;
@@ -1374,7 +1380,7 @@ function pToday(m) {
   <h2>今日计划</h2>
   <div class="card"><div class="row" style="margin-bottom:10px"><span class="note">今天打算学多久？</span><div class="seg" id="dur">${[60, 90, 120].map(x => `<button aria-pressed="${dur === x}" data-d="${x}">${x} 分钟</button>`).join('')}</div><span class="sp"></span><span class="timer" id="tm">${S.settings.autoTime === false ? '学习时间记录已暂停' : '正在记录 · 今天 ' + Math.floor(L.min + pend) + ' 分钟'}</span><button class="btn sm" id="tbtn">${S.settings.autoTime === false ? '恢复记录' : '暂停记录'}</button></div>
   <div class="plan">
-    <div class="pi"><span class="min">${plan[0]}′</span><div><b>复习路径：${esc(rc.n)}</b><div class="note">${esc(MODN[rc.m])} · 出现 ${CS[rec].n} 年，最近 ${CS[rec].last}。${PL.done ? '三步都完成了，可以加练一个新路径，或者去做下面的任务。' : `已完成 ${pStep}/3 步。先做最新一年的题锚定考点，再补旧题，最后做题型转换；完成三步前这里不会换。`}</div><div class="psteps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${PP['s' + n] ? 'on' : ''}"></i>`).join('')}</div></div>${pathBtn}</div>
+    <div class="pi"><span class="min">${plan[0]}′</span><div><b>复习路径：${esc(rc.n)}</b><div class="note">${esc(MODN[rc.m])} · 出现 ${CS[rec].n} 年，最近 ${CS[rec].last}。${PL.all ? `全部 ${nCS} 个考点的三步路径都已完成。今天推荐巩固这个考点：已掌握 ${rmm.m3}/${rmm.tot} 题，可以重新过一遍真题、给没掌握的题打分。` : PL.done ? (ALL ? `三步都完成了，全部 ${nCS} 个考点的路径也都做完了。之后每天会推荐一个掌握度最低的考点用来巩固。` : '三步都完成了，可以加练一个新路径，或者去做下面的任务。') : `已完成 ${pStep}/3 步。先做最新一年的题锚定考点，再补旧题，最后做题型转换；完成三步前这里不会换。`}</div><div class="psteps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${PP['s' + n] ? 'on' : ''}"></i>`).join('')}</div></div>${pathBtn}</div>
     <div class="pi"><span class="min">${plan[1]}′</span><div><b>每日自测（${dTot} 题）</b><div class="note">客观题 + 名解 + 简答 + 论述/情境，优先抽到期和薄弱的题。</div></div><button class="btn" data-go="daily">去自测</button></div>
     <div class="pi"><span class="min">${plan[2]}′</span><div><b>错题与到期复习（${due} 题到期）</b><div class="note">把"不会""模糊"的题再过一遍，写下易错点。</div></div><button class="btn" data-go="due">去复习</button></div>
     ${plan[3] ? `<div class="pi"><span class="min">${plan[3]}′</span><div><b>知识点与图解：${esc(item ? item.t : rc.n)}</b><div class="note">读一遍要点，看机理图，标记掌握程度。</div></div><button class="btn" data-go="learn" data-it="${item ? item.id : ''}">去阅读</button></div>` : ''}
@@ -1382,8 +1388,8 @@ function pToday(m) {
   <h2>高频考点（按出现年数和近年热度排序）</h2>
   <div class="list" id="hot"></div>`;
   $('#hot').innerHTML = Object.entries(CS).sort((a, b) => b[1].prio - a[1].prio).slice(0, 8).map(([id, s]) => clusterRow(id)).join('');
-  if (HAS_REM) try { window.AndroidApp.setReminderText((featOn('labNight') && nightIds().length ? `睡前回顾：今天有 ${nightIds().length} 道题没掌握 · ` : '') + (PL.done ? `今天的复习路径已完成，还有 ${due} 题到期复习` : `今天的复习路径：「${rc.n}」（已完成 ${pStep}/3 步）· ${due} 题到期复习`)); } catch (e) { }
-  const mp = $('#morePath'); if (mp) mp.onclick = () => { S.planPath = { c: recommendCluster(S.planPath.c), t: Date.now() }; save(); render(); };
+  if (HAS_REM) try { window.AndroidApp.setReminderText((featOn('labNight') && nightIds().length ? `睡前回顾：今天有 ${nightIds().length} 道题没掌握 · ` : '') + (PL.all ? `复习路径已全部完成，今天巩固「${rc.n}」· ${due} 题到期复习` : PL.done ? `今天的复习路径已完成，还有 ${due} 题到期复习` : `今天的复习路径：「${rc.n}」（已完成 ${pStep}/3 步）· ${due} 题到期复习`)); } catch (e) { }
+  const mp = $('#morePath'); if (mp) mp.onclick = () => { S.planPath = allPathsDone() ? { c: weakestCluster(S.planPath.c), t: Date.now(), all: true, day: dkey() } : { c: recommendCluster(S.planPath.c), t: Date.now() }; save(); render(); };
   $('#dur').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { S.settings.dur = +b.dataset.d; save(); render(); } };
   $('#tbtn').onclick = () => { flushTime(); S.settings.autoTime = S.settings.autoTime === false; save(); render(); };
   m.addEventListener('click', e => {
@@ -1420,21 +1426,36 @@ function clusterRow(id) {
 }
 /* 今日计划里的复习路径：完成三步之前一直保持同一个考点；完成当天显示“今日已完成”，第二天自动换新的 */
 function pathDone(id) { const P = S.path[id] || {}; return !!(P.s1 && P.s2 && P.s3); }
+function allPathsDone() { return Object.keys(CS).every(pathDone); }
+/* 全部考点三步都做完后用来巩固：先挑还没达到「掌握」标准的，再按掌握比例从低到高、出现频率从高到低 */
+function weakestCluster(skip) {
+  const ids = Object.keys(CS).filter(id => id !== skip); if (!ids.length) return Object.keys(CS)[0];
+  const k = id => { const mm = clusterMastery(id); return [clusterMastered(id) ? 1 : 0, mm.tot ? mm.m3 / mm.tot : 0, -CS[id].prio]; };
+  return ids.map(id => [id, k(id)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1] || a[1][2] - b[1][2])[0][0];
+}
 function planPath() {
   let pl = S.planPath;
   if (!pl || !CS[pl.c]) {   // 第一次：优先接着做已经做了一半的路径
     const half = Object.keys(CS).filter(id => { const P = S.path[id] || {}; const n = [P.s1, P.s2, P.s3].filter(Boolean).length; return n > 0 && n < 3; }).sort((a, b) => CS[b].prio - CS[a].prio);
     pl = S.planPath = { c: half[0] || recommendCluster(), t: Date.now() }; save();
   }
+  if (!pl.all && pathDone(pl.c) && !pl.done) { pl.done = dkey(); pl.t = Date.now(); save(); }
+  /* 所有考点的三步都完成了：不再把已完成的考点当成「继续第 3 步」推荐（之前第二天会先显示继续、点进去再退出才变成已完成），
+     改成每天推荐一个掌握度最低的考点用来巩固。当天刚做完最后一个路径时，先保留「今日已完成」 */
+  if (allPathsDone()) {
+    if (!pl.all && pl.done === dkey()) return pl;
+    if (!pl.all || pl.day !== dkey()) { pl = S.planPath = { c: weakestCluster(pl.c), t: Date.now(), all: true, day: dkey() }; save(); }
+    return pl;
+  }
+  if (pl.all) { pl = S.planPath = { c: recommendCluster(), t: Date.now() }; save(); }   // 取消了某一步，回到正常的路径推荐
   if (pathDone(pl.c)) {
-    if (!pl.done) { pl.done = dkey(); pl.t = Date.now(); save(); }
     if (pl.done !== dkey()) { pl = S.planPath = { c: recommendCluster(pl.c), t: Date.now() }; save(); }
   } else if (pl.done) { delete pl.done; pl.t = Date.now(); save(); }   // 取消了某一步的完成，回到进行中
   return pl;
 }
 function recommendCluster(skip) {
   const arr = Object.entries(CS).filter(([id]) => id !== skip && !pathDone(id)).map(([id, s]) => { const P = S.path[id] || {}; const st = [P.s1, P.s2, P.s3].filter(Boolean).length; const mm = clusterMastery(id); return [id, s.prio * (st === 3 ? 0.15 : 1 - st * 0.2) * (1.4 - mm.m3 / mm.tot)]; });
-  if (!arr.length) return Object.keys(CS).filter(id => id !== skip)[0];   // 全部完成时随便给一个
+  if (!arr.length) return weakestCluster(skip);   // 全部完成时挑掌握度最低的
   arr.sort((a, b) => b[1] - a[1]); return arr[0][0];
 }
 
@@ -1618,10 +1639,18 @@ function pickSet(pool, n, r, used) {
   pool.filter(q => !used.has(q.id)).map(q => [score(q), q]).sort((a, b) => b[0] - a[0]).forEach(([, q]) => { if (out.length < n && !usedC.has(normQ(q.q)) && (out.filter(x => x.c === q.c).length < 1 || out.length > n * 0.7)) { out.push(q); usedC.add(normQ(q.q)); used.add(q.id); } });
   return out;
 }
-const DAILY_SIZE = { 8: [3, 3, 1, 1], 12: [5, 4, 2, 1], 16: [6, 6, 3, 1] };
+/* 每日自测题量：常用档位按固定配比，其余（滑杆自定义 5–50 题）按 12 题的比例换算：客观题约 4 成、名解约 1/3、简答约 1/6，论述/情境至少 1 道 */
+const DAILY_PRESETS = [10, 12, 16, 20, 30];
+const DAILY_SIZE = { 10: [4, 3, 2, 1], 12: [5, 4, 2, 1], 16: [6, 6, 3, 1], 20: [8, 7, 3, 2], 30: [12, 10, 5, 3] };
+function dailyN() { const n = Math.round(+S.settings.dailyN); return n >= 5 && n <= 50 ? n : 12; }
+function dailySplit(n) {
+  if (DAILY_SIZE[n]) return DAILY_SIZE[n];
+  const n4 = Math.max(1, Math.round(n * 0.08)), n3 = Math.max(1, Math.round(n * 0.17)), n2 = Math.round(n * 0.33);
+  return [n - n2 - n3 - n4, n2, n3, n4];
+}
 function makeDaily(key) {
   const r = rng(hash(key)); const used = new Set();
-  const [n1, n2, n3, n4] = DAILY_SIZE[S.settings.dailyN] || DAILY_SIZE[12];
+  const [n1, n2, n3, n4] = dailySplit(dailyN());
   const obj = pickSet(BANK.filter(q => OBJ.includes(q.t) && q.y), n1, r, used);
   const nm = pickSet(BANK.filter(q => q.t === '名解'), n2, r, used);
   const sh = pickSet(BANK.filter(q => q.t === '简答'), n3, r, used);
@@ -2968,7 +2997,9 @@ function pSettings(m) {
   <h2>学习安排</h2><div class="card form">
     <div class="row"><label for="ex">考试日期</label><input type="date" id="ex" value="${esc(st.exam || '')}"><span class="note">设置后首页显示倒计时</span></div>
     <div class="row"><span class="lab">每日计划时长</span>${seg('sdur', [[60, '60 分钟'], [90, '90 分钟'], [120, '120 分钟']], st.dur || 90)}</div>
-    <div class="row"><span class="lab">每日自测题量</span>${seg('sdn', [[8, '轻量 8 题'], [12, '标准 12 题'], [16, '加量 16 题']], st.dailyN || 12)}<span class="note">从明天的自测（或点「换一套」）开始生效</span></div>
+    <div class="row"><span class="lab">每日自测题量</span>${seg('sdn', DAILY_PRESETS.map(n => [n, n + ' 题']), dailyN())}</div>
+    <div class="row"><span class="lab">自定义题量</span><span class="note">5</span><input type="range" id="sdnR" min="5" max="50" step="1" value="${dailyN()}" aria-label="每日自测题量" style="flex:1;max-width:260px;accent-color:var(--accent)"><span class="note">50</span><b id="sdnV" style="min-width:5em">${dailyN()} 题</b></div>
+    <div class="row"><span class="note" id="sdnN">${(n => { const [a, b, c, d] = dailySplit(n); return `${a} 道客观题、${b} 道名解、${c} 道简答、${d} 道论述或情境分析。`; })(dailyN())}从明天的自测（或点「换一组」）开始生效。</span></div>
     ${ttsAvail() ? `<div class="row"><span class="lab">朗读语速</span>${seg('ttr', [[0.8, '慢'], [1, '正常'], [1.25, '快']], st.ttsRate || 1)}<button class="btn sm" id="ttsTry">试听</button><span class="note">题卡上点「朗读」会读题目和参考答案</span></div>` : ''}
     <div class="row"><span class="lab">自动记录学习时间</span>${seg('sat', [['on', '开启'], ['off', '暂停']], st.autoTime === false ? 'off' : 'on')}</div>
   </div>
@@ -3002,7 +3033,9 @@ function pSettings(m) {
     $('#rem').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $$('#rem button').forEach(x => x.setAttribute('aria-pressed', x === b)); setR(); };
     $('#remt').onchange = setR; }
   if ($('#ttr')) { pick('ttr', v => st.ttsRate = +v); $('#ttsTry').onclick = e => { if (TTS.on) ttsStop(); else ttsSpeak('美拉德反应是羰基化合物与氨基化合物之间发生的非酶褐变反应。', e.target); }; }
-  pick('sdur', v => st.dur = +v); pick('sdn', v => st.dailyN = +v); pick('sat', v => { flushTime(); st.autoTime = v === 'on'; });
+  pick('sdur', v => st.dur = +v); pick('sdn', v => st.dailyN = +v);
+  { const r = $('#sdnR'); r.oninput = () => { const n = +r.value; $('#sdnV').textContent = n + ' 题'; const [a, b, c, d] = dailySplit(n); $('#sdnN').textContent = `${a} 道客观题、${b} 道名解、${c} 道简答、${d} 道论述或情境分析。从明天的自测（或点「换一组」）开始生效。`; $$('#sdn button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.v === n)); };
+    r.onchange = () => { st.dailyN = +r.value; save(); }; } pick('sat', v => { flushTime(); st.autoTime = v === 'on'; });
   pick('sk', v => st.skin = v);
   const ga = $('#glassA'); if (ga) ga.oninput = () => { st.glassA = +ga.value; applyLook(); clearTimeout(ga.t); ga.t = setTimeout(save, 400); };
   if ($('#md3d')) pick('md3d', v => st.md3Dyn = v === 'on'); pick('th', v => st.theme = v); pick('zm', v => st.zoom = +v);
