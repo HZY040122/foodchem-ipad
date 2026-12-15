@@ -1,6 +1,6 @@
 {
-  "versionCode": 82,
-  "versionName": "2.13.21",
-  "apk": "FoodChemReview-v2.13.21.apk",
-  "notes": "复习路径全部完成后不再显示「继续第 3 步」；每日自测题量可选 10–30 题，也可以自定义；直接覆盖安装，学习进度会保留"
+  "versionCode": 83,
+  "versionName": "2.13.22",
+  "apk": "FoodChemReview-v2.13.22.apk",
+  "notes": "每日自测独立成设置页，题量改成带刻度吸附的滑杆加 −/+；复习路径全部完成后不再显示「继续第 3 步」；直接覆盖安装，学习进度会保留"
 }
