@@ -693,6 +693,11 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  { v: '2.13.22', d: '2026-12-15', t: '复习站 2.13.22：每日自测独立成设置页，题量控件重新设计', items: [
+    "设置里新增「每日自测」页面（在「学习功能」里），顶部有题量变化的演示动画",
+    "题量改成一个控件：大数字加滑杆，10、12、16、20、30 题是轨道上的刻度点，拖到附近会自动吸附；两端的 − 和 + 可以一题一题调（5–50 题），下面的彩条显示各题型的题数",
+    "原来「学习安排」里的题量档位和滑杆合并到新页面里，不再重复",
+  ] },
   { v: '2.13.21', d: '2026-12-15', t: '复习站 2.13.21：复习路径全部完成后的显示修正，每日自测题量可自定义', items: [
     "复习路径：所有考点的三步都完成后，第二天首页不会再显示「继续（第 3 步）」、点进去再退出才变成「已完成」。现在会显示「全部考点已完成」，并每天推荐一个掌握度最低的考点用来巩固，可以点「换一个」",
     "每日自测题量改成 10、12、16、20、30 题五档，也可以用滑杆在 5–50 题之间自定义，下面会显示客观题、名解、简答、论述各几道；从明天的自测（或点「换一组」）开始生效",
@@ -2602,6 +2607,56 @@ function featPageHTML(k) {
     ${k === 'labFlash' ? `<p class="ios-lab">每组张数</p><div class="ios-grp fl-n"><div class="seg" role="radiogroup" aria-label="每组张数">${FLASH_NS.map(n => `<button data-fln="${n}" role="radio" aria-checked="${flashN() === n}" aria-pressed="${flashN() === n}">${n} 张</button>`).join('')}</div></div><p class="ios-note">改完后从下一组开始生效。一组张数多，一次过得多；碎片时间建议 10–20 张。</p>` : ''}
     <p class="ios-lab">功能说明</p><div class="ios-grp ios-txt"><p>${esc(f.d)}</p><ul>${f.how.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
+/* 设置 → 每日自测：演示动画（滑杆从 12 题拖到 20 题，各题型的格子跟着增减）+ 题量档位 + 自定义滑杆 */
+function dailySplitText(n) { const [a, b, c, d] = dailySplit(n); return `${a} 道客观题、${b} 道名解、${c} 道简答、${d} 道论述或情境分析`; }
+function dailyDemoHTML() {
+  const A = dailySplit(12), B = dailySplit(20), names = ['客观题', '名解', '简答', '论述'];
+  return `<div class="dm dm-dy" aria-hidden="true"><div class="dy-hd"><b>今日自测</b><span class="dy-cnt"><b class="c1">12 题</b><b class="c2">20 题</b></span></div>
+    <div class="dy-sl"><i class="dy-fill"></i>${DAILY_PRESETS.map(p => `<i class="dy-dt" style="left:${(dyF(p) * 100).toFixed(2)}%"></i>`).join('')}<i class="dy-th"></i></div>
+    <div class="dy-rows">${names.map((nm, t) => `<div class="dy-row t${t}"><span>${nm}</span><span class="dy-dots">${Array.from({ length: B[t] }, (_, i) => `<i${i >= A[t] ? ` class="x" style="--d:${((i - A[t]) * .12 + t * .05).toFixed(2)}s"` : ''}></i>`).join('')}</span></div>`).join('')}</div>
+    <div class="dm-cap">拖动滑杆改题量，各题型按比例一起增减</div></div>`;
+}
+/* 题量只用一个控件：大数字 + 滑杆（常用档位是轨道上的刻度点，拖到附近会吸附）+ 两端的 −/＋ 一题一题调 */
+const dyF = n => (n - 5) / 45;
+function dailyPageHTML() {
+  const n = dailyN();
+  return `<div class="ios-grp dm-wrap">${dailyDemoHTML()}</div>
+    <p class="ios-lab">每天题量</p><div class="ios-grp dy-box">
+      <div class="dy-top"><b id="dyV">${n}</b><span>题 / 天</span></div>
+      <div class="dy-ctl"><button class="dy-pm" data-dyd="-1" aria-label="少一题">−</button>
+        <div class="dy-trk" id="dyT" role="slider" tabindex="0" aria-label="每日自测题量" aria-valuemin="5" aria-valuemax="50" aria-valuenow="${n}"><span class="dy-rail"><i class="dy-fl"></i>${DAILY_PRESETS.map(p => `<i class="dy-tk" data-p="${p}" style="left:${(dyF(p) * 100).toFixed(2)}%"></i>`).join('')}<i class="dy-kn"></i></span></div>
+        <button class="dy-pm" data-dyd="1" aria-label="多一题">+</button></div>
+      <div class="dy-mix" id="dyMix"></div>
+    </div>
+    <p class="ios-note">轨道上的圆点是常用题量 ${DAILY_PRESETS.join('、')} 题，拖到附近会自动吸附；用 − 和 + 可以一题一题调，范围 5–50 题。改完后从明天的自测（或点「换一组」）开始生效。</p>
+    <p class="ios-lab">功能说明</p><div class="ios-grp ios-txt"><p>每天一组固定的题，客观题、名解、简答和论述按比例搭配，一天之内题目不变，做到一半退出也能接着做。</p><ul><li>题量按 12 题的比例换算：客观题约四成、名解约三分之一、简答约六分之一，论述或情境分析至少 1 道</li><li>到期复习和没掌握的题优先出现</li></ul></div>`;
+}
+function dailyPaint(n) {
+  const T = $('#dyT'); if (!T) return;
+  $('#dyV').textContent = n; T.setAttribute('aria-valuenow', n); T.setAttribute('aria-valuetext', n + ' 题');
+  const f = (dyF(n) * 100).toFixed(2) + '%'; $('.dy-kn', T).style.left = f; $('.dy-fl', T).style.width = f;
+  $$('.dy-tk', T).forEach(t => t.classList.toggle('on', +t.dataset.p <= n));
+  const sp = dailySplit(n), nm = ['客观题', '名解', '简答', '论述'];
+  $('#dyMix').innerHTML = `<span class="dy-seg">${sp.map((v, t) => `<i class="t${t}" style="flex:${v}"></i>`).join('')}</span><span class="dy-leg">${sp.map((v, t) => `<span><i class="t${t}"></i>${nm[t]} <b>${v}</b></span>`).join('')}</span>`;
+}
+function dailyBind(body) {
+  const T = $('#dyT', body); if (!T) return;
+  let cur = dailyN(), drag = false;
+  const set = (v, snap, commit) => {
+    v = Math.max(5, Math.min(50, Math.round(v)));
+    if (snap) { const p = DAILY_PRESETS.find(p => Math.abs(p - v) <= 1 && !DAILY_PRESETS.some(q => q !== p && Math.abs(q - v) < Math.abs(p - v))); if (p) v = p; }
+    if (v !== cur) { cur = v; dailyPaint(v); if (DAILY_PRESETS.includes(v)) haptic('tick'); }
+    if (commit && S.settings.dailyN !== cur) { S.settings.dailyN = cur; save(); }
+  };
+  const at = e => { const r = $('.dy-rail', T).getBoundingClientRect(); return 5 + 45 * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  T.addEventListener('pointerdown', e => { drag = true; T.setPointerCapture(e.pointerId); T.classList.add('on'); set(at(e), true); e.preventDefault(); });
+  T.addEventListener('pointermove', e => { if (drag) set(at(e), true); });
+  const end = () => { if (!drag) return; drag = false; T.classList.remove('on'); set(cur, false, true); };
+  T.addEventListener('pointerup', end); T.addEventListener('pointercancel', end);
+  T.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (d) { e.preventDefault(); set(cur + d, false, true); } });
+  $$('[data-dyd]', body).forEach(b => b.onclick = e => { e.stopPropagation(); cur = dailyN(); set(cur + +b.dataset.dyd, false, true); });
+  dailyPaint(cur);
+}
 function searchPageHTML() {
   const fl = featOn('labSearch'), ck = '<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   return `<div class="ios-grp dm-wrap">${searchDemoHTML(fl)}</div><div class="ios-grp" role="radiogroup" aria-label="搜索方式" style="margin-top:14px">
@@ -2706,6 +2761,7 @@ const SET_SECS = [
   ['acct', '账号', '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'],
   ['profile', '个人资料', '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>'],
   ['study', '学习安排', '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'],
+  ['daily', '每日自测', '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11l1.6 1.6L13 9.7M8.5 16.5h7"/>'],
   ['remind', '每日学习提醒', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'],
   ['notify', '通知', '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'],
   ['look', '外观', '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>'],
@@ -2829,6 +2885,7 @@ function setFill() {
   const pages = {};
   for (const [k, f] of Object.entries(FEAT_PG)) { const d = document.createElement('div'); d.innerHTML = featPageHTML(f); groups[k] = d; }
   { const d = document.createElement('div'); d.innerHTML = searchPageHTML(); groups.search = d; }
+  { const d = document.createElement('div'); d.innerHTML = dailyPageHTML(); groups.daily = d; }
   if (HAP_UI) { const d = document.createElement('div'); d.innerHTML = hapticPageHTML(); groups.haptic = d; }
   { const d = document.createElement('div'); d.innerHTML = notifyHTML(); if (groups.remind) { const l = document.createElement('p'); l.className = 'ios-lab'; l.textContent = '每日学习提醒'; d.append(l, ...groups.remind.childNodes); delete groups.remind; } if (BADGE_OK || HAS_REM) groups.notify = d; }
   for (const k of ['handbook', 'weekly']) { const d = document.createElement('div'); d.innerHTML = '<div class="lz"></div>'; groups[k] = d; }
@@ -2842,7 +2899,7 @@ function setFill() {
   root.innerHTML = `<div class="ios-grp"><button class="ios-me" data-go="acct"><span class="av">${avatarHTML()}</span><span class="ios-me-t"><b>${esc(meName())}</b><span class="note">${CLOUD.user ? esc(CLOUD.user.email || '') + ' · ' + esc(meSub()) : CLOUD.on ? '未登录 · 进度只保存在这台设备' : '在 Claude 里使用'}</span></span></button>
       ${CLOUD.on ? CLOUD.user ? `<button class="ios-row acc" data-rsync>${SV('<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1M17.5 3.5v3.6h-3.6M6.5 20.5v-3.6h3.6"/>')}<span class="ios-n">立即同步</span><span class="ios-v" id="rsyncSt"></span></button>` : `<button class="ios-row acc" data-go="acct">${SV('<path d="M12 5v14M5 12h14"/>')}<span class="ios-n">登录或注册账号</span></button>` : ''}</div>
     <p class="ios-lab">学习</p><div class="ios-grp">${row('profile')}${row('study')}${row('notify')}${row('haptic')}</div>
-    <p class="ios-lab">学习功能</p><div class="ios-grp">${row('recite')}${row('sprint')}${row('night')}${row('timer')}${row('flash')}${row('search')}</div>
+    <p class="ios-lab">学习功能</p><div class="ios-grp">${row('daily')}${row('recite')}${row('sprint')}${row('night')}${row('timer')}${row('flash')}${row('search')}</div>
     <p class="ios-lab">复习工具</p><div class="ios-grp">${row('handbook')}${row('weekly')}</div>
     <p class="ios-lab">应用程序</p><div class="ios-grp">${row('update')}${row('backup')}${row('labs').replace('</span>' + SVG_CHEV, '<sup class="beta">beta</sup></span>' + SVG_CHEV)}</div>
     ${look ? `<p class="ios-lab">外观</p><div class="ios-grp set-look"></div>` : ''}
@@ -2850,6 +2907,7 @@ function setFill() {
   if (look) { const c = look.querySelector(':scope > .card'); $('.set-look', root).append(...(c ? c.childNodes : look.childNodes)); }
   body.append(root, ...Object.values(pages));
   bindAccount(body);
+  dailyBind(body);
   $('#avIn', body).onchange = e => { const f = e.target.files && e.target.files[0]; if (f) setAvatar(f); };
   const rm = $('[data-avrm]', body); if (rm) rm.onclick = () => { delete S.settings.avatar; save(); navHTML(); setFill(); };
   const rs = $('[data-rsync]', body); if (rs) rs.onclick = async () => { $('#rsyncSt').textContent = '正在同步…'; await cloudSync(); const e = $('#rsyncSt'); if (e) { e.textContent = CLOUD.err ? '同步失败' : '已同步'; setTimeout(() => { if (e.isConnected) e.textContent = ''; }, 2500); } };
@@ -2997,9 +3055,6 @@ function pSettings(m) {
   <h2>学习安排</h2><div class="card form">
     <div class="row"><label for="ex">考试日期</label><input type="date" id="ex" value="${esc(st.exam || '')}"><span class="note">设置后首页显示倒计时</span></div>
     <div class="row"><span class="lab">每日计划时长</span>${seg('sdur', [[60, '60 分钟'], [90, '90 分钟'], [120, '120 分钟']], st.dur || 90)}</div>
-    <div class="row"><span class="lab">每日自测题量</span>${seg('sdn', DAILY_PRESETS.map(n => [n, n + ' 题']), dailyN())}</div>
-    <div class="row"><span class="lab">自定义题量</span><span class="note">5</span><input type="range" id="sdnR" min="5" max="50" step="1" value="${dailyN()}" aria-label="每日自测题量" style="flex:1;max-width:260px;accent-color:var(--accent)"><span class="note">50</span><b id="sdnV" style="min-width:5em">${dailyN()} 题</b></div>
-    <div class="row"><span class="note" id="sdnN">${(n => { const [a, b, c, d] = dailySplit(n); return `${a} 道客观题、${b} 道名解、${c} 道简答、${d} 道论述或情境分析。`; })(dailyN())}从明天的自测（或点「换一组」）开始生效。</span></div>
     ${ttsAvail() ? `<div class="row"><span class="lab">朗读语速</span>${seg('ttr', [[0.8, '慢'], [1, '正常'], [1.25, '快']], st.ttsRate || 1)}<button class="btn sm" id="ttsTry">试听</button><span class="note">题卡上点「朗读」会读题目和参考答案</span></div>` : ''}
     <div class="row"><span class="lab">自动记录学习时间</span>${seg('sat', [['on', '开启'], ['off', '暂停']], st.autoTime === false ? 'off' : 'on')}</div>
   </div>
@@ -3033,9 +3088,7 @@ function pSettings(m) {
     $('#rem').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $$('#rem button').forEach(x => x.setAttribute('aria-pressed', x === b)); setR(); };
     $('#remt').onchange = setR; }
   if ($('#ttr')) { pick('ttr', v => st.ttsRate = +v); $('#ttsTry').onclick = e => { if (TTS.on) ttsStop(); else ttsSpeak('美拉德反应是羰基化合物与氨基化合物之间发生的非酶褐变反应。', e.target); }; }
-  pick('sdur', v => st.dur = +v); pick('sdn', v => st.dailyN = +v);
-  { const r = $('#sdnR'); r.oninput = () => { const n = +r.value; $('#sdnV').textContent = n + ' 题'; const [a, b, c, d] = dailySplit(n); $('#sdnN').textContent = `${a} 道客观题、${b} 道名解、${c} 道简答、${d} 道论述或情境分析。从明天的自测（或点「换一组」）开始生效。`; $$('#sdn button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.v === n)); };
-    r.onchange = () => { st.dailyN = +r.value; save(); }; } pick('sat', v => { flushTime(); st.autoTime = v === 'on'; });
+  pick('sdur', v => st.dur = +v);  pick('sat', v => { flushTime(); st.autoTime = v === 'on'; });
   pick('sk', v => st.skin = v);
   const ga = $('#glassA'); if (ga) ga.oninput = () => { st.glassA = +ga.value; applyLook(); clearTimeout(ga.t); ga.t = setTimeout(save, 400); };
   if ($('#md3d')) pick('md3d', v => st.md3Dyn = v === 'on'); pick('th', v => st.theme = v); pick('zm', v => st.zoom = +v);

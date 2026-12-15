@@ -1777,6 +1777,51 @@ input.nsw { flex: none; margin: 0 0 0 auto; accent-color: #34c759; }
 .fl-n { padding: 10px !important; }
 .fl-n .seg { display: flex; width: 100%; }
 .fl-n .seg button { flex: 1; }
+/* 设置 → 每日自测 */
+.dy-box { padding: 14px 16px 14px !important; display: grid; gap: 12px; }
+.dy-top { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.dy-top b { font-family: var(--f-disp); font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.dy-top span { font-size: 13px; color: var(--muted); }
+.dy-ctl { display: flex; align-items: center; gap: 10px; }
+.dy-pm { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; font: inherit; font-size: 20px; line-height: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: pointer; display: grid; place-items: center; }
+.dy-pm:active { transform: scale(.92); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.dy-trk { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; padding: 0 11px; touch-action: none; cursor: pointer; outline-offset: 2px; border-radius: 17px; }
+.dy-rail { position: relative; flex: 1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.dy-fl { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+.dy-tk { position: absolute; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, var(--surface)); }
+.dy-tk.on { background: color-mix(in srgb, #fff 75%, var(--accent)); }
+.dy-kn { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); transition: transform .15s; }
+.dy-trk.on .dy-kn { transform: scale(1.18); }
+.dy-trk:not(.on) .dy-kn, .dy-trk:not(.on) .dy-fl { transition: left .18s, width .18s, transform .15s; }
+.dy-mix { display: grid; gap: 8px; }
+.dy-seg { display: flex; gap: 3px; height: 8px; }
+.dy-seg i { border-radius: 3px; transition: flex .25s; }
+.dy-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.dy-leg > span { display: inline-flex; align-items: center; gap: 5px; }
+.dy-leg i { width: 9px; height: 9px; border-radius: 3px; }
+.dy-leg b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.dy-mix .t0 { background: var(--accent); } .dy-mix .t1 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); } .dy-mix .t2 { background: color-mix(in srgb, var(--accent) 50%, var(--surface)); } .dy-mix .t3 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.dy-dt { position: absolute; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+.dm-dy { padding-top: 12px; }
+.dy-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dy-cnt { display: inline-grid; font-size: 12px; padding: 1px 9px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-variant-numeric: tabular-nums; }
+.dy-cnt b { grid-area: 1 / 1; font-weight: 650; }
+.dy-cnt .c1 { animation: dyC1 9s infinite; } .dy-cnt .c2 { animation: dyC2 9s infinite; }
+@keyframes dyC1 { 0%, 22% { opacity: 1; } 26%, 64% { opacity: 0; } 68%, 100% { opacity: 1; } }
+@keyframes dyC2 { 0%, 22% { opacity: 0; } 26%, 64% { opacity: 1; } 68%, 100% { opacity: 0; } }
+.dy-sl { position: relative; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin: 4px 7px 11px; }
+.dy-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 2px; background: var(--accent); transform-origin: left; animation: dyFill 9s infinite cubic-bezier(.45,.05,.3,1); }
+.dy-th { position: absolute; top: 50%; left: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.3), 0 0 0 .5px rgba(0,0,0,.08); animation: dyTh 9s infinite cubic-bezier(.45,.05,.3,1); }
+@keyframes dyFill { 0%, 12% { transform: scaleX(.156); } 26%, 60% { transform: scaleX(.333); } 72%, 100% { transform: scaleX(.156); } }
+@keyframes dyTh { 0%, 12% { left: 15.6%; transform: none; } 16% { transform: scale(1.15); } 26% { left: 33.3%; transform: scale(1.15); } 30%, 60% { left: 33.3%; transform: none; } 64% { transform: scale(1.15); } 72% { left: 15.6%; transform: scale(1.15); } 76%, 100% { left: 15.6%; transform: none; } }
+.dy-rows { display: grid; gap: 4px; }
+.dy-row { display: grid; grid-template-columns: 46px 1fr; align-items: center; font-size: 11.5px; line-height: 14px; color: var(--muted); }
+.dy-dots { display: flex; gap: 4px; }
+.dy-dots i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.dy-row.t0 { --c: var(--accent); } .dy-row.t1 { --c: color-mix(in srgb, var(--accent) 72%, var(--surface)); } .dy-row.t2 { --c: color-mix(in srgb, var(--accent) 50%, var(--surface)); } .dy-row.t3 { --c: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.dy-dots i.x { animation: dyX 9s infinite both; animation-delay: var(--d); }
+@keyframes dyX { 0%, 19% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.18); } 28%, 60% { opacity: 1; transform: none; } 66%, 100% { opacity: 0; transform: scale(.3); } }
+@media (prefers-reduced-motion: reduce) { .dy-fill, .dy-th, .dy-dots i.x, .dy-cnt .c1, .dy-cnt .c2 { animation: none; } .dy-dots i.x, .dy-cnt .c2 { opacity: 0; } .dy-fill { transform: scaleX(.156); } .dy-th { left: 15.6%; } }
 @media (prefers-reduced-motion: reduce) { .dmf-cd, .dmf-mv, .dmf-ok, .dmf-cnt .c1, .dmf-cnt .c2 { animation: none; } .dmf-cnt .c2 { opacity: 0; } }
 
 /* 2.12.1 设置 · 风格预览图：和颜色模式预览图一样的 3:2 比例，里面的元素按比例画，不再拉伸变形 */
