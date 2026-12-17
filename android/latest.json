@@ -1,6 +1,6 @@
 {
-  "versionCode": 84,
-  "versionName": "2.14",
-  "apk": "FoodChemReview-v2.14.apk",
-  "notes": "安卓 App 全部改成原生界面（Material You），跟随壁纸取色、支持深色模式；题卡、背诵、闪卡、模拟卷、图解都重新做成原生版本；直接覆盖安装，学习进度会自动迁移"
+  "versionCode": 87,
+  "versionName": "2.15",
+  "apk": "FoodChemReview-v2.15.apk",
+  "notes": "安卓 App 界面升级到 Material 3 Expressive：新的导航栏、相连的选项按钮、波浪进度条和更有弹性的动画；修复考点列表第二行被裁掉、图例重叠、按钮挡住内容、文字截断等问题；直接覆盖安装，学习进度保留"
 }
