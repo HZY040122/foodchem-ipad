@@ -1,6 +1,6 @@
 {
-  "versionCode": 87,
-  "versionName": "2.15",
-  "apk": "FoodChemReview-v2.15.apk",
-  "notes": "安卓 App 界面升级到 Material 3 Expressive：新的导航栏、相连的选项按钮、波浪进度条和更有弹性的动画；修复考点列表第二行被裁掉、图例重叠、按钮挡住内容、文字截断等问题；直接覆盖安装，学习进度保留"
+  "versionCode": 90,
+  "versionName": "2.16",
+  "apk": "FoodChemReview-v2.16.apk",
+  "notes": "安卓 App 界面改成和网页版、iPad 主屏幕版一样的液态玻璃风格：玻璃卡片、胶囊按钮、侧栏和悬浮导航，题卡和设置页与网页一致；修复列表第二行被裁、单字掉行等问题；直接覆盖安装，学习进度保留"
 }
