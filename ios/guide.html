@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>食品化学复习站 · iPhone / iPad App</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#F3EEE9;--card:#FFFFFFB8;--ink:#1D1D1F;--ink2:#5F5F66;--tint:#C8572F;--line:#3C3C4329;--soft:#C8572F1C}
+@media(prefers-color-scheme:dark){:root{--bg:#121214;--card:#2C2C31CC;--ink:#F5F5F7;--ink2:#A9A9B2;--tint:#FF8A5C;--line:#EBEBF524;--soft:#FF8A5C24}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:720px;margin:0 auto;padding:36px 18px 60px}
+header{display:flex;gap:16px;align-items:center;margin-bottom:22px}
+header img{width:72px;height:72px;border-radius:17px}
+h1{font-size:25px;line-height:1.3;margin:0}
+h2{font-size:20px;margin:0 0 10px}
+p{margin:0 0 10px}
+.sub{color:var(--ink2);font-size:14px;margin:4px 0 0}
+section{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px}
+ol,ul{margin:0;padding-left:22px}
+li{margin:8px 0}
+li::marker{color:var(--tint);font-weight:600}
+a{color:var(--tint)}
+.btn{display:inline-block;background:var(--tint);color:#fff;font-weight:600;text-decoration:none;border-radius:999px;padding:11px 22px}
+@media(prefers-color-scheme:dark){.btn{color:#1d1d1f}}
+.warn{background:var(--soft);border-radius:14px;padding:12px 14px;margin:12px 0 0}
+small{color:var(--ink2);font-size:13px}
+</style>
+</head>
+<body><main>
+<header><img src="../icons/icon-192.png" alt=""><div><h1>食品化学复习站</h1><p class="sub">iPhone / iPad 原生 App · 需要 iOS / iPadOS 17 以上 · <span id="v"></span></p></div></header>
+
+<section>
+<h2>下载</h2>
+<p>请在<b>电脑</b>上下载安装包，再用下面的方法装到手机或平板。直接在 iPhone 上点开安装包是装不了的。</p>
+<p><a class="btn" id="dl" href="FoodChemReview.ipa" download>下载安装包（ipa）</a></p>
+</section>
+
+<section>
+<h2>安装（免费 Apple ID）</h2>
+<p>需要一台电脑（Windows 或 Mac）和一根数据线，第一次大约 10 分钟。</p>
+<ol>
+<li>在电脑上从 <a href="https://sideloadly.io">sideloadly.io</a> 下载并安装 Sideloadly。Windows 还要装 iTunes 和 iCloud，请用苹果官网的版本，不要用微软商店的版本。</li>
+<li>用数据线连接 iPhone 或 iPad，在设备上点「信任这台电脑」。</li>
+<li>打开 Sideloadly，把 ipa 拖进去，选择设备，填 Apple ID，点 Start，按提示输入密码和验证码。建议单独注册一个 Apple ID 专门用来签名。</li>
+<li>在设备上打开「设置 → 隐私与安全性 → 开发者模式」，按提示重启。第一次安装后才会出现这个选项。</li>
+<li>打开「设置 → 通用 → VPN 与设备管理」，点你的 Apple ID，点「信任」。</li>
+<li>回到桌面，打开「食品化学」。</li>
+</ol>
+</section>
+
+<section>
+<h2>每 7 天重新签名一次</h2>
+<p>这是苹果对免费 Apple ID 的限制。到期后点图标打不开，但进度还在。用<b>同一个 Apple ID</b> 把同一个安装包再装一次就好。Sideloadly 也可以自动续签：电脑开着、和设备在同一个 Wi-Fi 时，会在到期前自动重装。</p>
+<p class="warn"><b>不要先删除 App。</b>删除会清空这台设备上的进度。登录账号同步后就不怕丢。</p>
+</section>
+
+<section>
+<h2>更新</h2>
+<p>App 会提示有新版本。回到这个页面下载新的安装包，用同样的方法覆盖安装，进度保留。</p>
+</section>
+
+<p><small>不想每周重新签名？也可以用 Safari 打开<a href="../">网页版</a>，「添加到主屏幕」，同样能离线用。</small></p>
+</main>
+<script>fetch('latest.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{document.getElementById('v').textContent='最新版本 v'+j.versionName}).catch(()=>{})</script>
+</body></html>
