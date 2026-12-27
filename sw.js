@@ -44,7 +44,9 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin !== SCOPE.origin || !u.pathname.startsWith(SCOPE.pathname)) return;
   let f = decodeURIComponent(u.pathname.slice(SCOPE.pathname.length));
-  if (f === '' || req.mode === 'navigate') f = 'index.html';
+  /* 只有打开网站首页才给缓存里的网页；android/ 安装包、latest.json 等具体文件必须走网络，
+     否则装过离线缓存的浏览器直接打开下载地址时，看到的会是网页而不是安装包 */
+  if (f === '' || (req.mode === 'navigate' && !f.startsWith('android/') && !/\.[a-z0-9]+$/i.test(f))) f = 'index.html';
   if (!HASHES[f]) return;   /* version.json、splash 等不在清单里的文件直接走网络 */
   /* 缓存里没有（比如被清掉了）就从网络取，顺手补回缓存，下次离线也能用 */
   e.respondWith(caches.open(STORE).then(c => c.match(keyOf(f)).then(hit => hit || fetch(req).then(r => {
