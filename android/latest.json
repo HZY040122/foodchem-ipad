@@ -1,6 +1,6 @@
 {
-  "versionCode": 90,
-  "versionName": "2.16",
-  "apk": "FoodChemReview-v2.16.apk",
-  "notes": "安卓 App 界面改成和网页版、iPad 主屏幕版一样的液态玻璃风格：玻璃卡片、胶囊按钮、侧栏和悬浮导航，题卡和设置页与网页一致；修复列表第二行被裁、单字掉行等问题；直接覆盖安装，学习进度保留"
+  "versionCode": 93,
+  "versionName": "2.17",
+  "apk": "FoodChemReview-v2.17.apk",
+  "notes": "页面布局、侧栏和设置都与网页版一致，每个功能有演示动画；新增搜索浮层、错题左滑、知识树和下拉同步；直接覆盖安装，学习进度保留"
 }
