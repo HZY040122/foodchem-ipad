@@ -1,6 +1,6 @@
 {
-  "versionCode": 93,
-  "versionName": "2.17",
-  "apk": "FoodChemReview-v2.17.apk",
-  "notes": "页面布局、侧栏和设置都与网页版一致，每个功能有演示动画；新增搜索浮层、错题左滑、知识树和下拉同步；直接覆盖安装，学习进度保留"
+  "versionCode": 97,
+  "versionName": "2.17.1",
+  "apk": "FoodChemReview-v2.17.1.apk",
+  "notes": "修复设置里点开二级页面再返回后，设置首页滚不动的问题；直接覆盖安装，学习进度保留"
 }
